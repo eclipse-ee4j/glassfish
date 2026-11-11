@@ -86,11 +86,12 @@ public class LogFilterForInstance {
                     instanceName);
             }
 
-            SFTPPath loggingFile = loggingDir.resolve(logFileName);
-            if (!sftpClient.exists(loggingFile)) {
+            // Only a bare file name within the remote logging directory is accepted, anything
+            // else (e.g. path traversal attempts) falls back to server.log
+            String safeLogFileName = LogFilter.sanitizeLogFileName(logFileName);
+            SFTPPath loggingFile = loggingDir.resolve(safeLogFileName == null ? "server.log" : safeLogFileName);
+            if (safeLogFileName == null || !sftpClient.exists(loggingFile)) {
                 loggingFile = loggingDir.resolve("server.log");
-            } else if (!sftpClient.exists(loggingFile)) {
-                loggingFile = SFTPPath.of(instanceLogFileName);
             }
 
             // creating local file name on DAS

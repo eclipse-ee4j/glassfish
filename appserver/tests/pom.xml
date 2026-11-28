@@ -35,7 +35,7 @@
     <name>GlassFish Tests</name>
 
     <properties>
-        <omnifish.arquillian.version>2.2.1</omnifish.arquillian.version>
+        <omnifish.arquillian.version>2.2.2</omnifish.arquillian.version>
         <jboss.arquillian.version>1.10.2.Final</jboss.arquillian.version>
         <embedded.glassfish.maven.plugin.version>8.1</embedded.glassfish.maven.plugin.version>
 

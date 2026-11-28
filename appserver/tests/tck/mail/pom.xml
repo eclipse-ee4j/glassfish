@@ -46,8 +46,8 @@
         <destinationURL>imap://${escaped.javamail.username}:${javamail.password}@${javamail.server}:${imap.port}</destinationURL>
 
         <mail.from>user01@james.local</mail.from>
-        <mail.host>localhost</mail.host>
-        <mail.password>1234</mail.password>
+        <mail.host>${javamail.host}</mail.host>
+        <mail.password>${javamail.password}</mail.password>
         <mail.user>user01</mail.user>
         <imap.port>30535</imap.port>
         <smtp.port>30536</smtp.port>
@@ -209,8 +209,8 @@
                                     <GREENMAIL_OPTS>-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled</GREENMAIL_OPTS>
                                 </env>
                                 <ports>
-                                    <port>${smtp.port}:3025</port>
-                                    <port>${imap.port}:3143</port>
+                                    <port>localhost:${smtp.port}:3025</port>
+                                    <port>localhost:${imap.port}:3143</port>
                                 </ports>
                                 <memory>1073741824</memory>
                                 <cpus>2</cpus>
@@ -256,7 +256,8 @@
                         </goals>
                         <phase>pre-integration-test</phase>
                         <configuration>
-                            <mainClass>com.sun.ts.tests.javamail.ee.util.fpopulate</mainClass>
+                            <!-- Replacement for class named fpopulate which swallows exceptions -->
+                            <mainClass>org.glassfish.main.test.tck.mail.MailPopulator</mainClass>
                             <classpathScope>test</classpathScope>
                             <arguments>
                                 <argument>-s</argument>
@@ -341,18 +342,4 @@ create-mail-resource --mailhost ${mail.host} --mailuser ${mail.user} --fromaddre
             </plugin>
         </plugins>
     </build>
-
-    <profiles>
-        <profile>
-            <id>hostname</id>
-            <activation>
-                <property>
-                    <name>env.HOSTNAME</name>
-                </property>
-            </activation>
-            <properties>
-                <javamail.server>${env.HOSTNAME}</javamail.server>
-            </properties>
-        </profile>
-    </profiles>
 </project>

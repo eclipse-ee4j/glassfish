@@ -119,7 +119,6 @@
                     <groups><![CDATA[web & persistence]]></groups>
                     <systemPropertyVariables>
                         <glassfish.postBootCommands>
-                            create-jdbc-connection-pool --datasourceclassname org.apache.derby.jdbc.ClientDataSource --property databaseName=${glassfish.home}/glassfish/domains/domain1/config/derbyDB:serverName=localhost:portNumber=1527 DerbyPool
                             create-jdbc-resource --connectionpoolid DerbyPool jdbc/DataTCK
                             list resources.jdbc-connection-pool.*
                         </glassfish.postBootCommands>

@@ -14,9 +14,9 @@ import tck.arquillian.porting.lib.spi.AbstractTestArchiveProcessor;
 
 import static java.lang.System.Logger.Level.INFO;
 
-public class GlassFishXmlProcessor extends AbstractTestArchiveProcessor {
+public class GlassFishEjbTckXmlProcessor extends AbstractTestArchiveProcessor {
 
-    private static final Logger LOG = System.getLogger(GlassFishXmlProcessor.class.getName());
+    private static final Logger LOG = System.getLogger(GlassFishEjbTckXmlProcessor.class.getName());
     private static final String PATH_GF_APPLICATION_CLIENT_URL = "/ejb30/bb/session/stateless/annotation/enventry/ejb3_bb_stateless_enventry_client.glassfish-application-client.xml";
     private static final String PATH_SUN_APPLICATION_CLIENT_XML = "META-INF/sun-application-client.xml";
 

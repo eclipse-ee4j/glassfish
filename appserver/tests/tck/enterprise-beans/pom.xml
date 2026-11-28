@@ -469,7 +469,9 @@
                                 <configuration>
                                     <dependenciesToScan>jakarta.tck:ejb30</dependenciesToScan>
                                     <groups>${tck.groups}</groups>
-                                    <test>com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.**</test>
+                                    <includes>
+                                        <include>com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.**</include>
+                                    </includes>
                                 </configuration>
                             </execution>
                         </executions>
@@ -545,7 +547,9 @@
                                 <configuration>
                                     <dependenciesToScan>jakarta.tck:ejb30</dependenciesToScan>
                                     <groups>${tck.groups}</groups>
-                                    <test>com.sun.ts.tests.ejb30.bb.session.stateless.**</test>
+                                    <includes>
+                                        <include>com.sun.ts.tests.ejb30.bb.session.stateless.**</include>
+                                    </includes>
                                     <systemPropertyVariables>
                                         <glassfish.enableDerby>false</glassfish.enableDerby>
                                     </systemPropertyVariables>

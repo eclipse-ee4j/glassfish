@@ -67,6 +67,8 @@
         <user2>cts1</user2>
         <password1>cts1</password1>
         <password2>cts1</password2>
+
+        <derby.basedir>${project.build.directory}/derby</derby.basedir>
     </properties>
 
    <dependencies>
@@ -301,28 +303,39 @@
                             </target>
                         </configuration>
                     </execution>
-                    <execution>
-                        <id>12-copy.mq.jars</id>
-                        <goals>
-                            <goal>run</goal>
-                        </goals>
-                        <phase>process-test-resources</phase>
-                        <configuration>
-                            <target>
-                                <copy file="${s1as.imq.share.lib}/imq.jar" overwrite="yes" todir="${s1as.lib}"></copy>
-                                <copy file="${s1as.imq.share.lib}/imqutil.jar" overwrite="yes" todir="${s1as.lib}"></copy>
-                                <copy file="${s1as.imq.share.lib}/imqjmx.jar" overwrite="yes" todir="${s1as.lib}"></copy>
-                                <copy file="${s1as.imq.share.lib}/imqbroker.jar" overwrite="yes" todir="${s1as.lib}"></copy>
-                            </target>
-                        </configuration>
-                    </execution>
                 </executions>
             </plugin>
-
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <executions>
+                    <execution>
+                        <id>04-StartDomain</id>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <phase>generate-resources</phase>
+                        <configuration>
+                            <executable>${glassfish.asadmin}</executable>
+                            <arguments>
+                                <argument>start-domain</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>05-StartDatabase</id>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <phase>generate-resources</phase>
+                        <configuration>
+                            <executable>${glassfish.home}/glassfish/bin/asadmin</executable>
+                            <workingDirectory>${derby.basedir}</workingDirectory>
+                            <arguments>
+                                <argument>start-database</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
                     <execution>
                         <id>15-create-resource-adapter-config</id>
                         <goals>
@@ -647,43 +660,6 @@
                                             <destFileName>arquillian-protocol-lib.jar</destFileName>
                                         </artifactItem>
                                     </artifactItems>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                    <plugin>
-                        <groupId>org.codehaus.mojo</groupId>
-                        <artifactId>exec-maven-plugin</artifactId>
-                        <executions>
-                            <execution>
-                                <id>04-StartDomain</id>
-                                <goals>
-                                    <goal>exec</goal>
-                                </goals>
-                                <phase>generate-resources</phase>
-                                <configuration>
-                                    <executable>${glassfish.asadmin}</executable>
-                                    <arguments>
-                                        <argument>start-domain</argument>
-                                    </arguments>
-                                    <successCodes>
-                                        <successCode>0</successCode>
-                                        <successCode>1</successCode>
-                                    </successCodes>
-                                </configuration>
-                            </execution>
-                            <execution>
-                                <id>05-StartDatabase</id>
-                                <goals>
-                                    <goal>exec</goal>
-                                </goals>
-                                <phase>generate-resources</phase>
-                                <configuration>
-                                    <executable>${glassfish.home}/glassfish/bin/asadmin</executable>
-                                    <workingDirectory>${derby.basedir}</workingDirectory>
-                                    <arguments>
-                                        <argument>start-database</argument>
-                                    </arguments>
                                 </configuration>
                             </execution>
                         </executions>

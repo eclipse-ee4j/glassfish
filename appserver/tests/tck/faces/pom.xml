@@ -223,13 +223,18 @@
                                 <argument>-Dglassfish.root=${glassfish.root}</argument>
                                 <argument>-Dglassfish.home=${glassfish.home}</argument>
                                 <argument>-Dmojarra.version=${mojarra.version}</argument>
+                                <argument>-Dmojarra.noupdate=true</argument>
                                 <argument>-Dchromedriver.version=${chromedriver.version}</argument>
                                 <argument>-Dselenium.version=${selenium.version}</argument>
                                 <argument>-Dsigtest.api.groupId=org.glassfish</argument>
                                 <argument>-Dsigtest.api.artifactId=jakarta.faces</argument>
                                 <argument>-Dsigtest.api.version=${mojarra.version}</argument>
                                 <argument>-Dtest.selenium=${test.selenium}</argument>
+                                <argument>-Dtck.mode=platform</argument>
+                                <argument>-pl</argument>
+                                <argument>${tck.faces.modules}</argument>
                                 <argument>-fae</argument>
+                                <argument>-am</argument>
                             </arguments>
                         </configuration>
                     </execution>
@@ -239,6 +244,18 @@
     </build>
 
     <profiles>
+        <profile>
+            <id>new</id>
+            <properties>
+                <tck.faces.modules>-:old-faces-tck-parent,-:old-tck-build,-:old-tck-run,-org.eclipse.ee4j.tck.faces.old-tck-selenium:pom,-:protectedViews,-:commandLink,-org.eclipse.ee4j.tck.faces.old-tck-selenium:ajax</tck.faces.modules>
+            </properties>
+        </profile>
+        <profile>
+            <id>old</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run,org.eclipse.ee4j.tck.faces.old-tck-selenium:pom,:protectedViews,:commandLink,org.eclipse.ee4j.tck.faces.old-tck-selenium:ajax</tck.faces.modules>
+            </properties>
+        </profile>
         <profile>
             <id>custom</id>
             <build>

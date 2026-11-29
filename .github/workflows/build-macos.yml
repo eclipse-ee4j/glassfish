@@ -16,9 +16,9 @@ jobs:
     runs-on: macos-26
     name: Build GlassFish on MacOS
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
     - name: Set up JDK
-      uses: actions/setup-java@v5
+      uses: actions/setup-java@v6
       with:
         java-version: '21'
         distribution: 'temurin'
@@ -40,7 +40,7 @@ jobs:
         mvn -B -e -ntp clean install -Psnapshots '-Dcheckstyle.skip=true' -pl :common-util
         mvn -B -e -ntp clean install -Psnapshots '-Dcheckstyle.skip=true' -pl :glassfish-itest-tools
     - name: Upload logs
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       if: failure()
       with:
         name: logs
@@ -50,7 +50,7 @@ jobs:
           **/hs_err_pid*.log
         retention-days: 3
     - name: Publish Test Report
-      uses: mikepenz/action-junit-report@v5
+      uses: mikepenz/action-junit-report@v6
       if: success() || failure() # do not run if build cancelled
       with:
         report_paths: '**/target/*-reports/TEST-*.xml'

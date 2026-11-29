@@ -46,11 +46,12 @@
         <destinationURL>imap://${escaped.javamail.username}:${javamail.password}@${javamail.server}:${imap.port}</destinationURL>
 
         <mail.from>user01@james.local</mail.from>
-        <mail.host>${javamail.host}</mail.host>
+        <mail.host>${javamail.server}</mail.host>
         <mail.password>${javamail.password}</mail.password>
         <mail.user>user01</mail.user>
         <imap.port>30535</imap.port>
         <smtp.port>30536</smtp.port>
+        <api.port>30537</api.port>
         <ts.home>${project.build.testOutputDirectory}</ts.home>
     </properties>
 
@@ -206,11 +207,17 @@
                             <alias>mail</alias>
                             <run>
                                 <env>
-                                    <GREENMAIL_OPTS>-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.auth.disabled</GREENMAIL_OPTS>
+                                    <GREENMAIL_OPTS>
+                                    -Dgreenmail.setup.test.all
+                                    -Dgreenmail.hostname=0.0.0.0
+                                    -Dgreenmail.auth.disabled
+                                    -Dgreenmail.verbose
+                                    </GREENMAIL_OPTS>
                                 </env>
                                 <ports>
-                                    <port>localhost:${smtp.port}:3025</port>
-                                    <port>localhost:${imap.port}:3143</port>
+                                    <port>${javamail.server}:${smtp.port}:3025</port>
+                                    <port>${javamail.server}:${imap.port}:3143</port>
+                                    <port>${javamail.server}:${api.port}:8080</port>
                                 </ports>
                                 <memory>1073741824</memory>
                                 <cpus>2</cpus>
@@ -219,8 +226,7 @@
                                     <time>60000</time>
                                 </wait>
                                 <log>
-                                    <file>${project.build.directory}/mailserver-container.log</file>
-                                    <prefix>mail: </prefix>
+                                    <file>${project.build.directory}/mailserver.log</file>
                                     <date>DEFAULT</date>
                                 </log>
                             </run>

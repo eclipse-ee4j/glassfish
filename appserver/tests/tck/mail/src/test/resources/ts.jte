@@ -2389,7 +2389,7 @@ ws_wait=5
 #
 ############################################################################################
 
-mailHost=localhost
+mailHost=${javamail.server}
 mailuser1=user01@james.local
 mailFrom=user01@james.local
 javamail.password=1234

@@ -36,6 +36,8 @@
         <ts.home>${project.build.directory}</ts.home>
         <tck.version>11.0.3</tck.version>
         <tck.transactions.version>${tck.version}</tck.transactions.version>
+        <!-- 2.2.2 corrupts post boot commands -->
+        <omnifish.arquillian.version>2.2.1</omnifish.arquillian.version>
     </properties>
 
     <dependencies>

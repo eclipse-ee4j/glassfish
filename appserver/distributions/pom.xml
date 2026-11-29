@@ -66,7 +66,7 @@
         <include.group.ids>org.glassfish.main.packager,org.glassfish.main.registration</include.group.ids>
         <template.jar>${stage.dir}/${install.dir.name}/glassfish/common/templates/gf/appserver-domain.jar</template.jar>
         <glassfishbuild-maven-plugin.assemblyInputDirectory>${stage.dir}</glassfishbuild-maven-plugin.assemblyInputDirectory>
-        <asadmin.executable>${stage.dir}/${install.dir.name}/bin/asadmin.java</asadmin.executable>
+        <asadmin.executable>${install.dir.name}/bin/asadmin.java</asadmin.executable>
         <patches>${basedir}/src/main/patches</patches>
     </properties>
 
@@ -106,7 +106,7 @@
                     <executions>
                         <execution>
                             <id>create-artifact</id>
-                            <phase>prepare-package</phase>
+                            <phase>compile</phase>
                             <goals>
                                 <goal>single</goal>
                             </goals>
@@ -135,6 +135,8 @@
                             <configuration>
                                 <executable>${java.executable}</executable>
                                 <inheritIo>true</inheritIo>
+                                <useMavenLogger>true</useMavenLogger>
+                                <workingDirectory>${stage.dir}</workingDirectory>
                                 <arguments>
                                     <argument>${asadmin.executable}</argument>
                                     <argument>--user</argument>

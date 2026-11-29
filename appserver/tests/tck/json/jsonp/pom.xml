@@ -97,6 +97,7 @@
             <plugin>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
+                    <enableOutErrElements>false</enableOutErrElements>
                     <reuseForks>false</reuseForks>
                     <dependenciesToScan>
                         <dependency>jakarta.json:jakarta.json-tck-tests</dependency>

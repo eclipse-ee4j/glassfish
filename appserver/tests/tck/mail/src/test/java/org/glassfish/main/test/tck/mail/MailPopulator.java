@@ -108,13 +108,13 @@ public class MailPopulator {
             // Get source folder
             File srcFolder = new File(srcdir);
             if (!srcFolder.exists()) {
-                System.out.println("source folder does not exist");
+                System.out.println("Source folder does not exist");
                 System.exit(1);
             }
 
             // Set up destination folder
-            URLName dstURLName = new URLName(dstURL);
-            Folder dstFolder;
+            final URLName dstURLName = new URLName(dstURL);
+            final Folder dstFolder;
             // Check if the destination URL has a folder specified. If
             // not, we use the source folder name
             if (dstURLName.getFile() == null) {
@@ -126,24 +126,22 @@ public class MailPopulator {
             }
 
             if (clear && dstFolder.exists()) {
-
                 if (!dstFolder.delete(true)) {
                     System.out.println("couldn't delete " + dstFolder.getFullName());
                     return;
                 }
             }
 
-            if (!deleteFolder) {
-                copy(srcFolder, dstFolder);
+            if (deleteFolder) {
+                System.out.println("Deleted " + dstFolder.getFullName());
             } else {
-                System.out.println("Delete " + dstFolder.getFullName());
+                copy(srcFolder, dstFolder);
             }
 
             // Close the respective stores.
             dstFolder.getStore().close();
 
         } catch (MessagingException | IOException e) {
-            e.printStackTrace();
             throw new RuntimeException(e);
         }
     }

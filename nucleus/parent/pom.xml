@@ -77,6 +77,7 @@
 
     <properties>
 
+        <java.executable>${java.home}/bin/java</java.executable>
         <!-- Supported Java versions -->
         <java.version.required>21</java.version.required>
         <java.version.max-supported>25</java.version.max-supported>
@@ -2655,6 +2656,7 @@
             </activation>
             <properties>
                 <file.executable.suffix>.bat</file.executable.suffix>
+                <java.executable>${java.home}/bin/java.exe</java.executable>
             </properties>
         </profile>
 

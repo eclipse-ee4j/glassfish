@@ -171,12 +171,13 @@
             <scope>test</scope>
         </dependency>
 
-        <dependency>
-            <groupId>org.glassfish.main.tests.tck</groupId>
-            <artifactId>glassfish-tck-runner</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
+<!-- Don't add it here, it conflicts with GlassFishEjbTckExtension -->
+<!--        <dependency>-->
+<!--            <groupId>org.glassfish.main.tests.tck</groupId>-->
+<!--            <artifactId>glassfish-tck-runner</artifactId>-->
+<!--            <version>${project.version}</version>-->
+<!--            <scope>compile</scope>-->
+<!--        </dependency>-->
         <dependency>
             <groupId>org.glassfish.main</groupId>
             <artifactId>glassfish-jul-extension</artifactId>

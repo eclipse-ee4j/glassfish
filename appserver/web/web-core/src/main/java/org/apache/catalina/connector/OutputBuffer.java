@@ -171,9 +171,9 @@ public class OutputBuffer extends Writer implements ByteChunk.ByteOutputChannel 
         if (suspended) {
             return;
         }
-
-        grizzlyOutputBuffer.close();
-
+        if (grizzlyOutputBuffer != null) {
+            grizzlyOutputBuffer.close();
+        }
     }
 
     /**

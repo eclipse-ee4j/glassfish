@@ -46,6 +46,11 @@ class JvmOptions {
     Map<String, String> plainProps = new LinkedHashMap<>();
     int osgiPort = -1;
 
+    // Options added by addMissing() rather than by the user/domain.xml. Unlike
+    // user-configured options, these are best-effort: if the target JVM rejects one of
+    // them at startup, GFLauncher may retry the launch without it instead of failing.
+    private final List<String> autoAddedOptions = new ArrayList<>();
+
     JvmOptions(List<String> options) throws GFLauncherException {
         // We get them from domain.xml as a list of Strings
         // -Dx=y -Dxx -XXfoo -XXgoo=zzz -client -server
@@ -135,6 +140,15 @@ class JvmOptions {
         }
 
         return postProcessOrdering(options);
+    }
+
+    /**
+     * @return the exact option strings added by {@link #addMissing()} rather than
+     * supplied by the user/domain.xml. GFLauncher may drop these and retry the launch if
+     * the target JVM rejects one of them, since they are defaults, not explicit requests.
+     */
+    List<String> getAutoAddedOptions() {
+        return List.copyOf(autoAddedOptions);
     }
 
     Map<String, String> getCombinedMap() {
@@ -275,6 +289,30 @@ class JvmOptions {
         if (sysProps.get(JVM_OPT_LOGGING_CFG_BLOCK) == null
             && sysProps.get(JVM_OPT_LOGGING_MANAGER).equals(CLASS_LOG_MANAGER_GLASSFISH)) {
             sysProps.put(JVM_OPT_LOGGING_CFG_BLOCK, "true");
+        }
+
+        // Note: -XX options are unstable, JVM-implementation-specific flags with no
+        // compatibility guarantee. Unlike -D system properties, an unrecognized -XX
+        // option makes the HotSpot JVM refuse to start at all (fatal "Unrecognized VM
+        // option" error) instead of being ignored. This is safe only because GlassFish
+        // already requires a HotSpot-based Java 21+ runtime (see <release> in
+        // nucleus/parent/pom.xml), where -XX:(+/-)UseBASE64Intrinsics is a stable
+        // {product} flag. Do not add other -XX defaults here without confirming they
+        // exist on every JDK version/vendor GlassFish supports.
+        // As a safety net for JVMs where it is still rejected, the option is recorded
+        // in autoAddedOptions so GFLauncher can retry the launch without it instead of
+        // failing outright - see GFLauncher.launchInstance().
+        boolean useBase64IntrinsicsSet = false;
+        for (String xxProp : xxProps.keySet()) {
+            if (xxProp.endsWith("UseBASE64Intrinsics")) {
+                useBase64IntrinsicsSet = true;
+                break;
+            }
+        }
+        if (!useBase64IntrinsicsSet) {
+            String option = "-XX:-UseBASE64Intrinsics";
+            addXxProp(option);
+            autoAddedOptions.add(option);
         }
     }
 

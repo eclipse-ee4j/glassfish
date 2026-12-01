@@ -140,23 +140,4 @@
             </plugin>
         </plugins>
     </build>
-
-    <profiles>
-        <profile>
-            <id>full</id>
-            <activation>
-                <activeByDefault>true</activeByDefault>
-            </activation>
-            <properties>
-                <glassfish.artifactId>glassfish</glassfish.artifactId>
-            </properties>
-        </profile>
-        <profile>
-            <id>web</id>
-            <properties>
-                <glassfish.artifactId>web</glassfish.artifactId>
-            </properties>
-        </profile>
-    </profiles>
-
 </project>

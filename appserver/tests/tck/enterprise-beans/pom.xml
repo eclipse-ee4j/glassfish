@@ -353,14 +353,12 @@
                 <activeByDefault>true</activeByDefault>
             </activation>
             <properties>
-                <glassfish.artifactId>glassfish</glassfish.artifactId>
                 <tck.groups>platform,tck-javatest</tck.groups>
             </properties>
         </profile>
         <profile>
             <id>web</id>
             <properties>
-                <glassfish.artifactId>web</glassfish.artifactId>
                 <tck.groups>web,tck-javatest</tck.groups>
             </properties>
         </profile>

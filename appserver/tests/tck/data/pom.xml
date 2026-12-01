@@ -155,14 +155,12 @@
         <profile>
             <id>full</id>
             <properties>
-                <glassfish.artifactId>glassfish</glassfish.artifactId>
                 <groups>platform,tck-javatest</groups>
             </properties>
         </profile>
         <profile>
             <id>web</id>
             <properties>
-                <glassfish.artifactId>web</glassfish.artifactId>
                 <groups>web,tck-javatest</groups>
             </properties>
         </profile>

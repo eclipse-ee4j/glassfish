@@ -129,7 +129,7 @@
                 </configuration>
                 <executions>
                     <execution>
-                        <id>prepare-tck-and-glassfish</id>
+                        <id>filter-tck</id>
                         <phase>pre-integration-test</phase>
                         <goals>
                             <goal>run</goal>
@@ -190,6 +190,17 @@
             </plugin>
 
             <plugin>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>integration-test</id>
+                        <phase />
+                        <inherited>false</inherited>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <inherited>false</inherited>
@@ -235,6 +246,7 @@
                                 <argument>${tck.faces.modules}</argument>
                                 <argument>-fae</argument>
                                 <argument>-am</argument>
+                                <argument>-Drun.test.pattern=${tck.test.pattern}</argument>
                             </arguments>
                         </configuration>
                     </execution>
@@ -251,11 +263,89 @@
             </properties>
         </profile>
         <profile>
-            <id>old</id>
+            <id>old-maven</id>
             <properties>
-                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run,org.eclipse.ee4j.tck.faces.old-tck-selenium:pom,:protectedViews,:commandLink,org.eclipse.ee4j.tck.faces.old-tck-selenium:ajax</tck.faces.modules>
+                <tck.faces.modules>:old-faces-tck-parent,org.eclipse.ee4j.tck.faces.old-tck-selenium:pom,:protectedViews,:commandLink,org.eclipse.ee4j.tck.faces.old-tck-selenium:ajax</tck.faces.modules>
             </properties>
         </profile>
+        <profile>
+            <id>old-ant-application-ap</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/application/[a-p].*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-application-qz</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/application/[q-z].*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-component-ab</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/component/[a-b].*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-component-html-am</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/component/html/html[a-m].*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-component-html-nz</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/component/html/html[n-z].*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-component-ui-ao</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/component/ui[a-o].*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-component-ui-pz</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/component/ui[p-z].*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-con</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/con.*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-event</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/event/.*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-fz</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/[f-z].*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-spec</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/spec/.*</tck.test.pattern>
+            </properties>
+        </profile>
+
         <profile>
             <id>custom</id>
             <build>

@@ -256,19 +256,26 @@ public class UberMain implements AutoCloseable {
 
     @Override
     public void close() throws GlassFishException {
-        if (glassFish == null) {
-            // nothing to do
+        final GlassFish instance = glassFish;
+        if (instance == null) {
             return;
         }
-        final GlassFish instance = glassFish;
         glassFish = null;
-        try {
-            instance.stop();
-        } finally {
-            instance.dispose();
-            // goodbye message can be null - anything can initiate exit for any reason.
-            if (goodByeMessage != null) {
-                System.out.println(goodByeMessage);
+        // The embedded cleanup hook can dispose the same instance under this monitor.
+        synchronized (instance) {
+            final Status status = instance.getStatus();
+            try {
+                if (status != Status.STOPPED && status != Status.DISPOSED) {
+                    instance.stop();
+                }
+            } finally {
+                if (status != Status.DISPOSED) {
+                    instance.dispose();
+                }
+                // goodbye message can be null - anything can initiate exit for any reason.
+                if (goodByeMessage != null) {
+                    System.out.println(goodByeMessage);
+                }
             }
         }
     }

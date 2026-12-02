@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021, 2025 Contributors to the Eclipse Foundation.
+ * Copyright (c) 2021, 2026 Contributors to the Eclipse Foundation.
  * Copyright (c) 2011, 2018 Oracle and/or its affiliates. All rights reserved.
  *
  * This program and the accompanying materials are made available under the
@@ -74,6 +74,7 @@ import org.jvnet.hk2.annotations.Service;
 
 import static java.util.Collections.singletonList;
 import static org.glassfish.api.admin.ServerEnvironment.Status.starting;
+import static org.glassfish.api.admin.ServerEnvironment.Status.stopped;
 import static org.glassfish.api.event.EventTypes.PREPARE_SHUTDOWN;
 import static org.glassfish.api.event.EventTypes.SERVER_READY;
 import static org.glassfish.api.event.EventTypes.SERVER_SHUTDOWN;
@@ -82,18 +83,20 @@ import static org.glassfish.embeddable.GlassFishVariable.INSTALL_ROOT;
 import static org.glassfish.hk2.runlevel.RunLevel.RUNLEVEL_MODE_META_TAG;
 import static org.glassfish.hk2.runlevel.RunLevel.RUNLEVEL_VAL_META_TAG;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * AppServerStartup tests.
  * <p>
- * If test failed, look into logs, because exceptions are not thrown outside the {@link AppServerStartup}
- * implementation.
+ * If test failed, look into logs, because {@link AppServerStartup#run} doesn't throw the exceptions of the services.
  * <p>
  * This test intentionally does not use the {@link org.glassfish.tests.utils.junit.HK2JUnit5Extension}
  *
@@ -228,7 +231,7 @@ public class AppServerStartupTest {
         listFutures.add(new TestFuture());
         listFutures.add(new TestFuture());
 
-        testRunAppServerStartup();
+        assertTrue(testRunAppServerStartup());
 
         assertEquals(ServerEnvironment.Status.started, appServerStartup.serverEnvironment.getStatus());
 
@@ -262,7 +265,7 @@ public class AppServerStartupTest {
      */
     @Test
     public void testRunLevelServicesWithInitException() {
-        testRunLevelServicesWithException(TestInitRunLevelService.class);
+        assertFalse(testRunLevelServicesWithException(TestInitRunLevelService.class));
 
         // make sure that the server has not been started
         assertEquals(starting, appServerStartup.serverEnvironment.getStatus());
@@ -282,7 +285,7 @@ public class AppServerStartupTest {
      */
     @Test
     public void testRunLevelServicesWithStartupException() {
-        testRunLevelServicesWithException(TestStartupService.class);
+        assertFalse(testRunLevelServicesWithException(TestStartupService.class));
 
         // make sure that the server has not been started
         assertEquals(starting, appServerStartup.serverEnvironment.getStatus());
@@ -304,7 +307,7 @@ public class AppServerStartupTest {
      */
     @Test
     public void testRunLevelServicesWithPostStartupException() {
-        testRunLevelServicesWithException(TestPostStartupRunLevelService.class);
+        assertFalse(testRunLevelServicesWithException(TestPostStartupRunLevelService.class));
 
         assertEquals(ServerEnvironment.Status.started, appServerStartup.serverEnvironment.getStatus());
 
@@ -328,7 +331,7 @@ public class AppServerStartupTest {
         listFutures.add(new TestFuture(new Exception("Exception from Future.")));
         listFutures.add(new TestFuture());
 
-        testRunAppServerStartup();
+        assertFalse(testRunAppServerStartup());
 
         // make sure that the server has not been started
         assertEquals(starting, appServerStartup.serverEnvironment.getStatus());
@@ -342,6 +345,125 @@ public class AppServerStartupTest {
 
         // assert that the post-startup service is not constructed since shutdown occurs during startup
         assertFalse(results.isConstructed(TestPostStartupRunLevelService.class));
+    }
+
+    /**
+     * Test that {@link AppServerStartup#start()} returns once the server is up, and that stop() then stops it.
+     */
+    @Test
+    public void testStart() {
+        listFutures.add(new TestFuture());
+
+        appServerStartup.start();
+        assertEquals(ServerEnvironment.Status.started, appServerStartup.serverEnvironment.getStatus());
+
+        appServerStartup.stop();
+        assertEquals(stopped, appServerStartup.serverEnvironment.getStatus());
+    }
+
+    /**
+     * Test that {@link AppServerStartup#start()} throws when a {@link Future} fails, as when a network listener can't
+     * bind its port, and that the server is stopped by then.
+     */
+    @Test
+    public void testStartWithFuturesException() {
+        final Exception failure = new Exception("Exception from Future.");
+        listFutures.add(new TestFuture());
+        listFutures.add(new TestFuture(failure));
+
+        IllegalStateException e = assertThrows(IllegalStateException.class, appServerStartup::start);
+
+        assertSame(failure, e.getCause());
+        assertStoppedAfterFailedStart();
+        assertTrue(results.isDestroyed(TestStartupService.class, StartupRunLevel.VAL));
+        assertTrue(results.isDestroyed(TestInitRunLevelService.class, InitRunLevel.VAL));
+        assertFalse(results.isConstructed(TestPostStartupRunLevelService.class));
+    }
+
+    /**
+     * Test that {@link AppServerStartup#start()} throws when an init service fails, and that stopping the server
+     * doesn't construct the init services again.
+     */
+    @Test
+    public void testStartWithInitException() {
+        testStartWithException(TestInitRunLevelService.class);
+
+        assertEquals(1, results.getConstructionCount(TestInitRunLevelService.class));
+        assertFalse(results.isConstructed(TestStartupService.class));
+    }
+
+    /**
+     * Test that {@link AppServerStartup#start()} throws when a startup service fails.
+     */
+    @Test
+    public void testStartWithStartupException() {
+        testStartWithException(TestStartupService.class);
+
+        assertTrue(results.isDestroyed(TestStartupRunLevelService.class));
+        assertTrue(results.isDestroyed(TestInitRunLevelService.class, InitRunLevel.VAL));
+        assertFalse(results.isConstructed(TestPostStartupRunLevelService.class));
+    }
+
+    /**
+     * Test that {@link AppServerStartup#start()} throws when a post-startup service fails.
+     */
+    @Test
+    public void testStartWithPostStartupException() {
+        testStartWithException(TestPostStartupRunLevelService.class);
+
+        assertTrue(results.isDestroyed(TestStartupService.class, StartupRunLevel.VAL));
+        assertTrue(results.isDestroyed(TestInitRunLevelService.class, InitRunLevel.VAL));
+    }
+
+    /**
+     * Test that the server starts after a failed start, once the cause is gone.
+     */
+    @Test
+    public void testStartAfterFailedStart() {
+        listFutures.add(new TestFuture(new Exception("Exception from Future.")));
+        assertThrows(IllegalStateException.class, appServerStartup::start);
+
+        listFutures.clear();
+        listFutures.add(new TestFuture());
+        appServerStartup.start();
+
+        assertEquals(ServerEnvironment.Status.started, appServerStartup.serverEnvironment.getStatus());
+        assertTrue(results.isConstructed(TestPostStartupRunLevelService.class, PostStartupRunLevel.VAL));
+    }
+
+    /**
+     * Test that a failed start after a stop leaves the server stopped, although that stop left the status stopped.
+     */
+    @Test
+    public void testFailedStartAfterStop() {
+        listFutures.add(new TestFuture());
+        appServerStartup.start();
+        appServerStartup.stop();
+
+        testStartWithException(TestStartupService.class);
+    }
+
+    /**
+     * Helper method to call {@link AppServerStartup#start()}, which is to throw, with an exception thrown from
+     * {@link PostConstruct#postConstruct()} of the given class.
+     *
+     * @param badServiceClass the service class that the exception will be thrown from
+     */
+    private void testStartWithException(Class<?> badServiceClass) {
+        final String message = "Exception from " + badServiceClass.getSimpleName() + ".postConstruct";
+        mapPostConstructExceptions.put(badServiceClass, new RuntimeException(message));
+        listFutures.add(new TestFuture());
+
+        IllegalStateException e = assertThrows(IllegalStateException.class, appServerStartup::start);
+
+        assertThat(e.getCause().getMessage(), containsString(message));
+        assertStoppedAfterFailedStart();
+    }
+
+    private void assertStoppedAfterFailedStart() {
+        assertEquals(stopped, appServerStartup.serverEnvironment.getStatus());
+        assertEquals(0, appServerStartup.runLevelController.getCurrentRunLevel());
+        assertThat(results.getListEvents(), hasItem(SERVER_SHUTDOWN));
     }
 
     private void bindService(DynamicConfiguration configurator, Class<?> service) {
@@ -378,8 +500,9 @@ public class AppServerStartupTest {
      * {@link PostConstruct#postConstruct()} of the given class.
      *
      * @param badServiceClass the service class that the exception will be thrown from
+     * @return what {@link AppServerStartup#run()} returned
      */
-    private void testRunLevelServicesWithException(Class badServiceClass) {
+    private boolean testRunLevelServicesWithException(Class badServiceClass) {
         // set an exception to be thrown from TestStartupService.postConstruct()
         mapPostConstructExceptions.put(badServiceClass,
                 new RuntimeException("Exception from " + badServiceClass.getSimpleName() + ".postConstruct"));
@@ -387,20 +510,22 @@ public class AppServerStartupTest {
         // create the list of Futures returned from TestStartupService
         listFutures.add(new TestFuture());
 
-        testRunAppServerStartup();
+        return testRunAppServerStartup();
     }
 
     /**
      * Helper method to run the app server after asserting that the results are clean.
+     *
+     * @return what {@link AppServerStartup#run()} returned
      */
-    private void testRunAppServerStartup() {
+    private boolean testRunAppServerStartup() {
         // assert that we have clean results to start
         assertFalse(results.isConstructed(TestInitRunLevelService.class));
         assertFalse(results.isConstructed(TestStartupService.class));
         assertFalse(results.isConstructed(TestStartupRunLevelService.class));
         assertFalse(results.isConstructed(TestPostStartupRunLevelService.class));
 
-        appServerStartup.run();
+        return appServerStartup.run();
     }
 
     /**
@@ -416,6 +541,11 @@ public class AppServerStartupTest {
          * Map of destroyed run level services to run levels.
          */
         private final Map<Class<?>, Integer> mapDestroyedLevels = new HashMap<>();
+
+        /**
+         * Map of run level services to how often they were constructed.
+         */
+        private final Map<Class<?>, Integer> mapConstructionCounts = new HashMap<>();
 
         /**
          * List of server events.
@@ -434,6 +564,7 @@ public class AppServerStartupTest {
 
         public void recordConstruction(Class<?> cl) {
             mapConstructedLevels.put(cl, RunLevelController.getCurrentProceeding().getProposedLevel());
+            mapConstructionCounts.merge(cl, 1, Integer::sum);
         }
 
         public void recordDestruction(Class<?> cl) {
@@ -447,6 +578,10 @@ public class AppServerStartupTest {
         public boolean isConstructed(Class<?> cl, Integer runLevel) {
             Integer recLevel = mapConstructedLevels.get(cl);
             return recLevel != null && recLevel.equals(runLevel);
+        }
+
+        public int getConstructionCount(Class<?> cl) {
+            return mapConstructionCounts.getOrDefault(cl, 0);
         }
 
         public boolean isDestroyed(Class<?> cl) {

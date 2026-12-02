@@ -112,16 +112,20 @@ class AutoDisposableGlassFish extends GlassFishImpl {
 
     @Override
     public synchronized void start() throws GlassFishException {
-        super.start();
-        // The instance may be started more than once (start/stop/start), but the hook must be
-        // registered only once - addShutdownHook rejects an already registered thread.
-        if (autoDelete && instanceRoot != null && !cleanupHookRegistered) {
-            try {
-                Runtime.getRuntime().addShutdownHook(cleanupHook);
-                cleanupHookRegistered = true;
-            } catch (IllegalStateException e) {
-                // The JVM is already shutting down, nothing more we can do here.
-                LOG.log(Level.DEBUG, "Could not register the temp directory cleanup hook.", e);
+        try {
+            super.start();
+        } finally {
+            // Also after a failed start, which leaves the instance root behind as well.
+            // The instance may be started more than once (start/stop/start), but the hook must be
+            // registered only once - addShutdownHook rejects an already registered thread.
+            if (autoDelete && instanceRoot != null && !cleanupHookRegistered) {
+                try {
+                    Runtime.getRuntime().addShutdownHook(cleanupHook);
+                    cleanupHookRegistered = true;
+                } catch (IllegalStateException e) {
+                    // The JVM is already shutting down, nothing more we can do here.
+                    LOG.log(Level.DEBUG, "Could not register the temp directory cleanup hook.", e);
+                }
             }
         }
     }

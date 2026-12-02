@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023, 2024 Contributors to the Eclipse Foundation.
+ * Copyright (c) 2023, 2026 Contributors to the Eclipse Foundation.
  * Copyright (c) 2008, 2018 Oracle and/or its affiliates. All rights reserved.
  *
  * This program and the accompanying materials are made available under the
@@ -37,6 +37,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
@@ -152,6 +153,17 @@ public class AppServerStartup implements PostConstruct, ModuleStartup {
     private Thread serverThread;
     private boolean shutdownSignal;
 
+    /**
+     * True while {@link #start()} runs. A failure then doesn't run stop-domain, which waits for a GlassFish service
+     * that a failed start never registers. Instead, start() stops the server and throws.
+     */
+    private volatile boolean startInProgress;
+
+    /**
+     * The first failure that shut the server down while {@link #start()} ran.
+     */
+    private volatile Throwable startupFailure;
+
     private final static String THREAD_POLICY_PROPERTY = "org.glassfish.startupThreadPolicy";
     private final static String MAX_STARTUP_THREAD_PROPERTY = "org.glassfish.maxStartupThreads";
 
@@ -207,8 +219,19 @@ public class AppServerStartup implements PostConstruct, ModuleStartup {
     }
 
     private void doStart() {
-
-        run();
+        // After a stop, the status would make the stop() below return early.
+        serverEnvironment.setStatus(ServerEnvironment.Status.starting);
+        startupFailure = null;
+        startInProgress = true;
+        try {
+            if (!run()) {
+                // Stop what did start, as stop-domain would have done after start() returned.
+                stop();
+                throw new IllegalStateException("The server failed to start, and was stopped.", startupFailure);
+            }
+        } finally {
+            startInProgress = false;
+        }
 
         final CountDownLatch latch = new CountDownLatch(1);
 
@@ -252,10 +275,15 @@ public class AppServerStartup implements PostConstruct, ModuleStartup {
         }
     }
 
-    public void run() {
+    /**
+     * Brings the server up through the init, startup and post-startup run levels.
+     *
+     * @return false if a failure shut the server down; true otherwise
+     */
+    public boolean run() {
         if (context == null) {
             System.err.println("Startup context not provided, cannot continue");
-            return;
+            return false;
         }
 
         if (platform == null) {
@@ -289,7 +317,7 @@ public class AppServerStartup implements PostConstruct, ModuleStartup {
 
         if (!proceedTo(InitRunLevel.VAL)) {
             appInstanceListener.stopRecordingTimes();
-            return;
+            return false;
         }
 
         if (!logger.isLoggable(level)) {
@@ -303,7 +331,7 @@ public class AppServerStartup implements PostConstruct, ModuleStartup {
         appInstanceListener.startRecordingFutures();
         if (!proceedTo(StartupRunLevel.VAL) || !postStartupJob()) {
             appInstanceListener.stopRecordingTimes();
-            return;
+            return false;
         }
 
         if (logger.isLoggable(level)) {
@@ -313,7 +341,7 @@ public class AppServerStartup implements PostConstruct, ModuleStartup {
 
         if (!proceedTo(PostStartupRunLevel.VAL)) {
             appInstanceListener.stopRecordingTimes();
-            return;
+            return false;
         }
 
         if (logger.isLoggable(level)) {
@@ -321,6 +349,8 @@ public class AppServerStartup implements PostConstruct, ModuleStartup {
             long postStartupFinishTime = System.currentTimeMillis();
             logger.log(level, "PostStartup level done in " + (postStartupFinishTime - startupFinishTime) + " ms");
         }
+
+        return true;
     }
 
     private boolean postStartupJob() {
@@ -355,7 +385,7 @@ public class AppServerStartup implements PostConstruct, ModuleStartup {
                         final Throwable t = future.get().exception();
                         logger.log(Level.SEVERE, KernelLoggerInfo.startupFatalException, t);
                         events.send(new Event<>(SERVER_SHUTDOWN), false);
-                        shutdown();
+                        shutdown(t);
                         return false;
                     }
                 } catch (TimeoutException e) {
@@ -405,7 +435,15 @@ public class AppServerStartup implements PostConstruct, ModuleStartup {
     }
 
     // TODO(Sahoo): Revisit this method after discussing with Jerome.
-    private void shutdown() {
+    private void shutdown(Throwable cause) {
+        if (startInProgress) {
+            // start() stops the server, and throws with the first failure.
+            if (startupFailure == null) {
+                startupFailure = cause;
+            }
+            return;
+        }
+
         CommandRunner<AdminCommandJob> runner = commandRunnerProvider.get();
 
         if (runner != null) {
@@ -448,9 +486,11 @@ public class AppServerStartup implements PostConstruct, ModuleStartup {
             logger.log(Level.SEVERE, KernelLoggerInfo.exceptionDuringShutdown, e);
         }
 
-        // deactivate the run level services
+        // deactivate the run level services; after a failed init, proceeding to the init level would activate them
         try {
-            proceedTo(InitRunLevel.VAL);
+            if (runLevelController.getCurrentRunLevel() > InitRunLevel.VAL) {
+                proceedTo(InitRunLevel.VAL);
+            }
         } catch (Exception e) {
             logger.log(Level.SEVERE, KernelLoggerInfo.exceptionDuringShutdown, e);
         }
@@ -498,7 +538,7 @@ public class AppServerStartup implements PostConstruct, ModuleStartup {
             runLevelController.proceedTo(runLevel);
         } catch (Exception e) {
             logger.log(Level.SEVERE, KernelLoggerInfo.shutdownRequired, e);
-            shutdown();
+            shutdown(e);
             return false;
         }
 
@@ -665,7 +705,7 @@ public class AppServerStartup implements PostConstruct, ModuleStartup {
             }
 
             forcedShutdown = true;
-            shutdown();
+            shutdown(new CancellationException("Startup was cancelled"));
         }
 
         @Override
@@ -684,7 +724,7 @@ public class AppServerStartup implements PostConstruct, ModuleStartup {
             }
 
             forcedShutdown = true;
-            shutdown();
+            shutdown(info.getError());
         }
 
         @Override

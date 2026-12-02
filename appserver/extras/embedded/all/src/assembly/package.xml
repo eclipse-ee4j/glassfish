@@ -41,7 +41,7 @@
             </includes>
         </dependencySet>
 
-        <!-- All jars except microprofile-config, which must be unpacked first (see above) -->
+        <!-- Remaining dependencies -->
         <dependencySet>
             <unpack>true</unpack>
             <outputDirectory></outputDirectory>
@@ -73,7 +73,37 @@
             </includes>
             <excludes>
                 <exclude>org.glassfish.main.microprofile:microprofile-config</exclude>
+                <exclude>org.eclipse.jnosql.mapping:jnosql-mapping-reflection</exclude>
             </excludes>
+        </dependencySet>
+
+        <!-- jnosql-integration supplies the GlassFish replacement for the reflection CDI extension. -->
+        <dependencySet>
+            <unpack>true</unpack>
+            <outputDirectory></outputDirectory>
+            <useProjectArtifact>false</useProjectArtifact>
+            <useTransitiveDependencies>true</useTransitiveDependencies>
+            <useStrictFiltering>true</useStrictFiltering>
+            <scope>compile</scope>
+            <unpackOptions>
+                <excludes>
+                    <exclude>META-INF/LICENSE</exclude>
+                    <exclude>META-INF/NOTICE</exclude>
+                    <exclude>META-INF/*.RSA</exclude>
+                    <exclude>META-INF/*.inf</exclude>
+                    <exclude>META-INF/*.SF</exclude>
+                    <exclude>META-INF/MANIFEST.MF</exclude>
+                    <exclude>META-INF/hk2-locator/*</exclude>
+                    <exclude>META-INF/loggerinfo/*</exclude>
+                    <exclude>META-INF/services/jakarta.enterprise.inject.spi.Extension</exclude>
+                    <exclude>module-info.class</exclude>
+                    <exclude>META-INF/versions/*/module-info.class</exclude>
+                    <exclude>*.jar</exclude>
+                </excludes>
+            </unpackOptions>
+            <includes>
+                <include>org.eclipse.jnosql.mapping:jnosql-mapping-reflection</include>
+            </includes>
         </dependencySet>
     </dependencySets>
 

@@ -222,7 +222,11 @@
                                 <memory>1073741824</memory>
                                 <cpus>2</cpus>
                                 <wait>
-                                    <log>Starting GreenMail standalone</log>
+                                    <http>
+                                        <url>http://${javamail.server}:${api.port}/api/service/readiness</url>
+                                        <method>GET</method>
+                                        <status>200</status>
+                                    </http>
                                     <time>60000</time>
                                 </wait>
                                 <log>

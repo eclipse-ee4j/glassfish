@@ -65,7 +65,7 @@
         <include.group.ids>org.glassfish.main.packager</include.group.ids>
         <install.dir.name>${nucleus.install.dir.name}</install.dir.name>
         <glassfishbuild-maven-plugin.assemblyInputDirectory>${stage.dir}</glassfishbuild-maven-plugin.assemblyInputDirectory>
-        <nadmin.executable>${stage.dir}/${nucleus.install.dir.name}/bin/nadmin${file.executable.suffix}</nadmin.executable>
+        <nadmin.executable>${install.dir.name}/bin/nadmin.java</nadmin.executable>
     </properties>
 
     <build>
@@ -104,7 +104,7 @@
                     <executions>
                         <execution>
                             <id>create-artifact</id>
-                            <phase>prepare-package</phase>
+                            <phase>compile</phase>
                             <goals>
                                 <goal>single</goal>
                             </goals>
@@ -131,9 +131,12 @@
                                 <goal>exec</goal>
                             </goals>
                             <configuration>
-                                <executable>${nadmin.executable}</executable>
+                                <executable>${java.executable}</executable>
                                 <inheritIo>true</inheritIo>
+                                <useMavenLogger>true</useMavenLogger>
+                                <workingDirectory>${stage.dir}</workingDirectory>
                                 <arguments>
+                                    <argument>${nadmin.executable}</argument>
                                     <argument>--user</argument>
                                     <argument>admin</argument>
                                     <argument>create-domain</argument>

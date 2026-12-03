@@ -1,0 +1,10 @@
+create-connector-connection-pool --raname jmsra --connectiondefinition jakarta.jms.ConnectionFactory cfpool
+create-connector-connection-pool --raname jmsra --connectiondefinition jakarta.jms.QueueConnectionFactory qcfpool
+create-connector-connection-pool --raname jmsra --connectiondefinition jakarta.jms.TopicConnectionFactory tcfpool
+create-connector-connection-pool --raname jmsra --connectiondefinition jakarta.jms.TopicConnectionFactory --property ClientId=cts tcfpoolcts
+create-connector-connection-pool --raname jmsra --connectiondefinition jakarta.jms.TopicConnectionFactory --property ClientId=cts1 tcfpoolcts1
+create-connector-connection-pool --raname jmsra --connectiondefinition jakarta.jms.TopicConnectionFactory --property ClientId=cts2 tcfpoolcts2
+create-connector-connection-pool --raname jmsra --connectiondefinition jakarta.jms.TopicConnectionFactory --property ClientId=cts3 tcfpoolcts3
+create-connector-connection-pool --raname jmsra --connectiondefinition jakarta.jms.TopicConnectionFactory --property ClientId=cts4 tcfpoolcts4
+create-connector-connection-pool --raname jmsra --connectiondefinition jakarta.jms.TopicConnectionFactory --property ClientId=cts5 tcfpoolcts5
+create-connector-connection-pool --raname jmsra --connectiondefinition jakarta.jms.TopicConnectionFactory --property ClientId=cts6 tcfpoolcts6

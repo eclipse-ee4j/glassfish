@@ -57,7 +57,7 @@ mvn clean install -Dgroups=security
         <version>9.0.0-SNAPSHOT</version>
     </parent>
 
-    <artifactId>glassfish-external-tck-rest</artifactId>
+    <artifactId>tck-rest</artifactId>
 
    <name>Jakarta REST TCK run on glassfish</name>
    <description>This verifies the compliance of Eclipse Glassfish using the Jakarta REST standalone TCK</description>
@@ -136,7 +136,7 @@ mvn clean install -Dgroups=security
                             <artifactItems>
                                 <artifactItem>
                                     <groupId>org.glassfish.main.distributions</groupId>
-                                    <artifactId>${glassfish-artifact-id}</artifactId>
+                                    <artifactId>${glassfish.artifactId}</artifactId>
                                     <version>${glassfish.version}</version>
                                     <type>zip</type>
                                     <overWrite>false</overWrite>
@@ -199,23 +199,4 @@ mvn clean install -Dgroups=security
             </plugin>
         </plugins>
     </build>
-
-    <profiles>
-        <profile>
-            <id>full</id>
-            <activation>
-                <activeByDefault>true</activeByDefault>
-            </activation>
-            <properties>
-                <glassfish-artifact-id>glassfish</glassfish-artifact-id>
-            </properties>
-        </profile>
-
-        <profile>
-            <id>web</id>
-            <properties>
-                <glassfish-artifact-id>web</glassfish-artifact-id>
-            </properties>
-        </profile>
-    </profiles>
 </project>

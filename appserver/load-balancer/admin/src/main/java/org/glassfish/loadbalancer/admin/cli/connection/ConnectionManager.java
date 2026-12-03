@@ -134,7 +134,7 @@ public class ConnectionManager {
                     public void checkServerTrusted(
                             java.security.cert.X509Certificate[] certs, String authType) {
                     }
-                }
+                },
             };
 
             // Install the all-trusting trust manager

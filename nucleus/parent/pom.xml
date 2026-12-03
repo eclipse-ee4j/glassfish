@@ -27,7 +27,7 @@
     <parent>
         <groupId>org.eclipse.ee4j</groupId>
         <artifactId>project</artifactId>
-        <version>2.0.5</version>
+        <version>2.0.6</version>
         <relativePath />
     </parent>
 
@@ -97,6 +97,7 @@
 
     <properties>
 
+        <java.executable>${java.home}/bin/java</java.executable>
         <!-- Supported Java versions -->
         <java.version.required>21</java.version.required>
         <java.version.max-supported>25</java.version.max-supported>
@@ -222,7 +223,7 @@
 
         <!-- Jakarta MVC -->
         <jakarta.mvc-api.version>3.0.1</jakarta.mvc-api.version>
-        <krazo.version>4.0.2</krazo.version>
+        <krazo.version>4.0.4</krazo.version>
 
         <!-- Jakarta SOAP (XML Web Services) -->
         <xmlsec.version>4.0.4</xmlsec.version>
@@ -1279,7 +1280,7 @@
                 <plugin>
                     <groupId>io.github.download-maven-plugin</groupId>
                     <artifactId>download-maven-plugin</artifactId>
-                    <version>2.1.0</version>
+                    <version>2.2.0</version>
                 </plugin>
                 <plugin>
                     <artifactId>maven-release-plugin</artifactId>
@@ -1299,7 +1300,7 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>exec-maven-plugin</artifactId>
-                    <version>3.6.4</version>
+                    <version>3.7.0</version>
                     <configuration>
                         <environmentVariables>
                             <AS_JAVA>${java.home}</AS_JAVA>
@@ -1310,7 +1311,7 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>flatten-maven-plugin</artifactId>
-                    <version>1.8.0</version>
+                    <version>1.10.0</version>
                     <configuration>
                         <updatePomFile>true</updatePomFile>
                         <flattenedPomFilename>${project.build.directory}/flattened-pom.xml</flattenedPomFilename>
@@ -1377,7 +1378,7 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>build-helper-maven-plugin</artifactId>
-                    <version>3.6.2</version>
+                    <version>3.8.0</version>
                 </plugin>
                 <plugin>
                     <artifactId>maven-invoker-plugin</artifactId>
@@ -1461,7 +1462,7 @@
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>versions-maven-plugin</artifactId>
-                    <version>2.23.0</version>
+                    <version>2.25.3</version>
                     <executions>
                         <execution>
                             <id>default-cli</id>
@@ -2701,6 +2702,7 @@
             </activation>
             <properties>
                 <file.executable.suffix>.bat</file.executable.suffix>
+                <java.executable>${java.home}/bin/java.exe</java.executable>
             </properties>
         </profile>
 

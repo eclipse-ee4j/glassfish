@@ -82,6 +82,7 @@
                             !io.github.classgraph.*,
                             *
                         </Import-Package>
+                        <DynamicImport-Package>*</DynamicImport-Package>
                         <Embed-Dependency>
                             !jakarta.annotation-api.*,
                             !jakarta.data-api.*,
@@ -94,6 +95,8 @@
                         </Embed-Dependency>
                         <Embed-Transitive>true</Embed-Transitive>
                         <Embed-StripVersion>true</Embed-StripVersion>
+                        <SPI-Consumer>*</SPI-Consumer>
+                        <SPI-Provider>*</SPI-Provider>
                         <Export-Package>org.eclipse.jnosql.jakartapersistence.communication,*</Export-Package>
                     </instructions>
                 </configuration>

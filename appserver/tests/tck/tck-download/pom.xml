@@ -40,20 +40,16 @@
     </properties>
 
     <modules>
-        <module>jakarta-platform-tck</module>
         <module>activation</module>
         <module>authentication</module>
         <module>authorization</module>
+        <module>debugging</module>
         <module>expression-language</module>
         <module>faces</module>
-
-        <module>jakarta-rest-tck</module>
-        <module>jakarta-pages-tck</module>
-        <module>jakarta-pages-tags-tck</module>
-        <module>jakarta-pages-debugging-tck</module>
-        <module>jakarta-security-tck</module>
-        <module>jakarta-servlet-tck</module>
-        <module>jakarta-websocket-tck</module>
+        <module>pages</module>
+        <module>security</module>
+        <module>soap</module>
+        <module>websocket</module>
     </modules>
 
     <build>

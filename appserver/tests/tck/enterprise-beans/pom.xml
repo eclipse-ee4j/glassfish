@@ -353,35 +353,120 @@
                 <activeByDefault>true</activeByDefault>
             </activation>
             <properties>
-                <glassfish.artifactId>glassfish</glassfish.artifactId>
                 <tck.groups>platform,tck-javatest</tck.groups>
             </properties>
         </profile>
         <profile>
             <id>web</id>
             <properties>
-                <glassfish.artifactId>web</glassfish.artifactId>
                 <tck.groups>web,tck-javatest</tck.groups>
             </properties>
         </profile>
         <profile>
-            <id>appclient</id>
+            <!-- 254 tests -->
+            <id>appclient30</id>
             <build>
                 <plugins>
                     <plugin>
                         <artifactId>maven-failsafe-plugin</artifactId>
                         <executions>
                             <execution>
-                                <id>appclient</id>
+                                <id>appclient30</id>
                                 <goals>
                                     <goal>integration-test</goal>
                                 </goals>
                                 <phase>integration-test</phase>
                                 <configuration>
-                                    <dependenciesToScan>jakarta.tck:ejb30,jakarta.tck:ejb32</dependenciesToScan>
+                                    <dependenciesToScan>jakarta.tck:ejb30</dependenciesToScan>
                                     <groups>tck-appclient</groups>
                                     <includes>
-                                        <include>com.sun.ts.tests.ejb30.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb30.assembly.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb30.bb.localaccess.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb30.bb.mdb.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb30.misc.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb30.timer.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb30.tx.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb30.zombie.**.*Test</include>
+                                    </includes>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
+            <!-- 274 tests -->
+            <id>appclient30Stateful</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>appclient30Stateful</id>
+                                <goals>
+                                    <goal>integration-test</goal>
+                                </goals>
+                                <phase>integration-test</phase>
+                                <configuration>
+                                    <dependenciesToScan>jakarta.tck:ejb30</dependenciesToScan>
+                                    <groups>tck-appclient</groups>
+                                    <includes>
+                                        <include>com.sun.ts.tests.ejb30.bb.session.stateful.**.*Test</include>
+                                    </includes>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
+            <!-- 370 tests -->
+            <id>appclient30Stateless</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>appclient30Stateless</id>
+                                <goals>
+                                    <goal>integration-test</goal>
+                                </goals>
+                                <phase>integration-test</phase>
+                                <configuration>
+                                    <dependenciesToScan>jakarta.tck:ejb30</dependenciesToScan>
+                                    <groups>tck-appclient</groups>
+                                    <includes>
+                                        <include>com.sun.ts.tests.ejb30.bb.session.stateless.**.*Test</include>
+                                    </includes>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
+            <id>appclient32</id>
+            <!-- 22 tests -->
+            <build>
+                <plugins>
+                    <plugin>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>appclient32</id>
+                                <goals>
+                                    <goal>integration-test</goal>
+                                </goals>
+                                <phase>integration-test</phase>
+                                <configuration>
+                                    <dependenciesToScan>jakarta.tck:ejb32</dependenciesToScan>
+                                    <groups>tck-appclient</groups>
+                                    <includes>
                                         <include>com.sun.ts.tests.ejb32.**.*Test</include>
                                     </includes>
                                 </configuration>

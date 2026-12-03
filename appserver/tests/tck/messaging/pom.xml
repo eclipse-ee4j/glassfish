@@ -705,10 +705,42 @@
                 </plugins>
             </build>
         </profile>
-
-        <!-- appclient,core, 1221 tests, 58 minutes -->
+        <!-- 63 tests, 6 minutes -->
         <profile>
-            <id>core</id>
+            <id>core-a</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <configuration>
+                            <includes>
+                                <include>com.sun.ts.tests.jms.core.a*.**.*Test</include>
+                            </includes>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- 450 tests, 25 minutes -->
+        <profile>
+            <id>core-bc</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <configuration>
+                            <includes>
+                                <include>com.sun.ts.tests.jms.core.b*.**.*Test</include>
+                                <include>com.sun.ts.tests.jms.core.c*.**.*Test</include>
+                            </includes>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- 708 tests, ? minutes -->
+        <profile>
+            <id>core-dz</id>
             <build>
                 <plugins>
                     <plugin>
@@ -717,22 +749,46 @@
                             <includes>
                                 <include>com.sun.ts.tests.jms.core.**.*Test</include>
                             </includes>
+                            <excludes>
+                                <exclude>com.sun.ts.tests.jms.core.a*.**.*Test</exclude>
+                                <exclude>com.sun.ts.tests.jms.core.b*.**.*Test</exclude>
+                                <exclude>com.sun.ts.tests.jms.core.c*.**.*Test</exclude>
+                            </excludes>
                         </configuration>
                     </plugin>
                 </plugins>
             </build>
         </profile>
-
-        <!-- appclient,core20, 458 tests, 45 minutes -->
+        <!-- 194 tests, ? minutes -->
         <profile>
-            <id>core20</id>
+            <id>core20-acrs</id>
             <build>
                 <plugins>
                     <plugin>
                         <artifactId>maven-failsafe-plugin</artifactId>
                         <configuration>
                             <includes>
-                                <include>com.sun.ts.tests.jms.core20.**.*Test</include>
+                                <include>com.sun.ts.tests.jms.core20.a*.**.*Test</include>
+                                <include>com.sun.ts.tests.jms.core20.c*.**.*Test</include>
+                                <include>com.sun.ts.tests.jms.core20.r*.**.*Test</include>
+                                <include>com.sun.ts.tests.jms.core20.s*.**.*Test</include>
+                            </includes>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- 264 tests, ? minutes -->
+        <profile>
+            <id>core20-jm</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <configuration>
+                            <includes>
+                                <include>com.sun.ts.tests.jms.core20.j*.**.*Test</include>
+                                <include>com.sun.ts.tests.jms.core20.m*.**.*Test</include>
                             </includes>
                         </configuration>
                     </plugin>

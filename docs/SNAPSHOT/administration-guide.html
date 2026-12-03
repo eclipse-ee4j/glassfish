@@ -22825,6 +22825,9 @@ typing <code>asadmin help delete-transport</code> at the command line.</p>
 <p><a href="#to-configure-optional-client-authentication-for-ssl">To Configure Optional Client Authentication for SSL</a></p>
 </li>
 <li>
+<p><a href="#to-configure-a-key-store-and-trust-store-for-an-http-listener">To Configure a Key Store and Trust Store for an HTTP Listener</a></p>
+</li>
+<li>
 <p><a href="#to-configure-a-custom-ssl-implementation">To Configure a Custom SSL Implementation</a></p>
 </li>
 <li>
@@ -23092,6 +23095,28 @@ the SSL protocol to the value <code>want</code>. For example:</p>
 <pre class="CodeRay highlight"><code>asadmin&gt; set configs.config.config-name.network-config.protocols.\
 protocol.listener-name.ssl.client-auth=want</code></pre>
 </div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="to-configure-a-key-store-and-trust-store-for-an-http-listener"><a class="anchor" href="#to-configure-a-key-store-and-trust-store-for-an-http-listener"></a>To Configure a Key Store and Trust Store for an HTTP Listener</h5>
+<div class="paragraph">
+<p>By default, the SSL protocol of an HTTP listener uses the key store and
+the trust store of the server. To use a different key store or trust
+store for one listener, set the <code>key-store</code> or <code>trust-store</code> property of
+the SSL protocol to the path of the store, together with the
+<code>key-store-password</code> or <code>trust-store-password</code> property. For example:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="CodeRay highlight"><code>asadmin&gt; set configs.config.config-name.network-config.protocols.protocol.listener-name.ssl.key-store-password=store-password
+asadmin&gt; set configs.config.config-name.network-config.protocols.protocol.listener-name.ssl.key-store=/path/to/keystore.p12</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The password is required for a store configured in the SSL protocol. If
+<code>key-store</code> is set without <code>key-store-password</code>, or <code>trust-store</code> is set
+without <code>trust-store-password</code>, the error is logged and SSL is not
+available for the listener.</p>
 </div>
 </div>
 <div class="sect4">
@@ -32793,7 +32818,7 @@ Resource That Provides Class Loader Statistics</a></p>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-11-30 21:14:12 UTC
+Last updated 2026-12-03 10:36:06 UTC
 </div>
 </div>
 </body>

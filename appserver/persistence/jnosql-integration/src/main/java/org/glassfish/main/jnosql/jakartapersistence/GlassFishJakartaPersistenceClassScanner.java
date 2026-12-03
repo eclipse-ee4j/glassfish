@@ -23,6 +23,7 @@ import org.glassfish.internal.api.Globals;
 import org.glassfish.internal.data.ApplicationInfo;
 import org.glassfish.main.jnosql.hk2types.Hk2TypesUtil;
 import org.glassfish.persistence.jpa.JPADeployer;
+import org.jvnet.hk2.annotations.Service;
 
 /**
  * Server global implementation of class scanner for JPA repositories. Must be stateless.
@@ -30,6 +31,7 @@ import org.glassfish.persistence.jpa.JPADeployer;
  *
  * @author Ondro Mihalyi
  */
+@Service
 public class GlassFishJakartaPersistenceClassScanner extends BaseGlassFishClassScanner implements JakartaPersistenceClassScanner {
 
     public static final String JPA_DATA_ENABLED_META_DATA_KEY = "JPADataEnabled";

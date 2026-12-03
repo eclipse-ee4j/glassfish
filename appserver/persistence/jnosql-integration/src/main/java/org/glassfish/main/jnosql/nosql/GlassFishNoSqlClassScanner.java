@@ -24,6 +24,7 @@ import org.glassfish.api.deployment.DeploymentContext;
 import org.glassfish.hk2.classmodel.reflect.ClassModel;
 import org.glassfish.main.jnosql.hk2types.Hk2TypesUtil;
 import org.glassfish.main.jnosql.jakartapersistence.BaseGlassFishClassScanner;
+import org.jvnet.hk2.annotations.Service;
 
 import static java.util.stream.Collectors.toUnmodifiableSet;
 
@@ -33,6 +34,7 @@ import static java.util.stream.Collectors.toUnmodifiableSet;
  *
  * @author Ondro Mihalyi
  */
+@Service
 public class GlassFishNoSqlClassScanner extends BaseGlassFishClassScanner {
 
     public static final String NOSQL_DATA_ENABLED_META_DATA_KEY = "NoSqlDataEnabled";

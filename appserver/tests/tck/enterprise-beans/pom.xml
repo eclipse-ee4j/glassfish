@@ -30,23 +30,14 @@
     <name>TCK: Enterprise Beans</name>
 
     <properties>
-        <glassfish.major>8</glassfish.major>
-        <glassfish.root>${project.build.directory}</glassfish.root>
-        <glassfish.home>${project.build.directory}/glassfish${glassfish.major}</glassfish.home>
-        <glassfish.lib.dir>${glassfish.home}/glassfish/lib</glassfish.lib.dir>
-        <glassfish.domain.dir>${glassfish.home}/glassfish/domains/domain1</glassfish.domain.dir>
         <whitebox.directory>${project.build.directory}/whitebox</whitebox.directory>
         <derby.lib>${glassfish.home}/javadb/lib</derby.lib>
 
         <tck.version>11.0.3</tck.version>
-        <tck.common.version>11.1.1</tck.common.version>
-        <tck.arquillian.version>11.1.3</tck.arquillian.version>
         <tck.test.user1>j2ee</tck.test.user1>
         <tck.test.user2>javajoe</tck.test.user2>
         <tck.certificatesDirectory>${project.build.directory}/certificates</tck.certificatesDirectory>
         <tck.clientDirectory>${project.build.directory}</tck.clientDirectory>
-        <tck.reportDirectory>${project.build.directory}/report</tck.reportDirectory>
-        <tck.workDirectory>${project.build.directory}/work</tck.workDirectory>
         <tck.tssql>${project.build.testOutputDirectory}/ts.sql</tck.tssql>
         <tck.tsjte>${project.build.testOutputDirectory}/ts.jte</tck.tsjte>
         <tck.groups>tck-javatest</tck.groups>
@@ -57,14 +48,8 @@
     <dependencies>
         <dependency>
             <groupId>org.glassfish.main.distributions</groupId>
-            <artifactId>glassfish</artifactId>
+            <artifactId>${glassfish.artifactId}</artifactId>
             <type>zip</type>
-        </dependency>
-        <dependency>
-            <groupId>org.glassfish.main.tests.tck</groupId>
-            <artifactId>glassfish-runner</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
         </dependency>
 
         <dependency>
@@ -104,14 +89,7 @@
         <dependency>
             <groupId>jakarta.tck</groupId>
             <artifactId>common</artifactId>
-            <version>${tck.common.version}</version>
             <scope>runtime</scope>
-            <exclusions>
-                <exclusion>
-                    <groupId>commons-logging</groupId>
-                    <artifactId>commons-logging</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
         <dependency>
             <groupId>jakarta.tck</groupId>
@@ -128,25 +106,18 @@
         <dependency>
             <groupId>jakarta.tck.arquillian</groupId>
             <artifactId>arquillian-protocol-appclient</artifactId>
-            <version>${tck.arquillian.version}</version>
-            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>jakarta.tck.arquillian</groupId>
             <artifactId>arquillian-protocol-javatest</artifactId>
-            <version>${tck.arquillian.version}</version>
-            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>jakarta.tck.arquillian</groupId>
             <artifactId>arquillian-protocol-lib</artifactId>
-            <version>${tck.arquillian.version}</version>
         </dependency>
         <dependency>
             <groupId>jakarta.tck.arquillian</groupId>
             <artifactId>tck-porting-lib</artifactId>
-            <version>${tck.arquillian.version}</version>
-            <scope>test</scope>
         </dependency>
 
         <dependency>
@@ -157,7 +128,6 @@
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter-api</artifactId>
-            <version>${junit.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -201,6 +171,13 @@
             <scope>test</scope>
         </dependency>
 
+<!-- Don't add it here, it conflicts with GlassFishEjbTckExtension -->
+<!--        <dependency>-->
+<!--            <groupId>org.glassfish.main.tests.tck</groupId>-->
+<!--            <artifactId>glassfish-tck-runner</artifactId>-->
+<!--            <version>${project.version}</version>-->
+<!--            <scope>compile</scope>-->
+<!--        </dependency>-->
         <dependency>
             <groupId>org.glassfish.main</groupId>
             <artifactId>glassfish-jul-extension</artifactId>
@@ -249,14 +226,7 @@
                 <executions>
                     <execution>
                         <id>unpack-glassfish</id>
-                        <phase>pre-integration-test</phase>
-                        <goals>
-                            <goal>unpack-dependencies</goal>
-                        </goals>
-                        <configuration>
-                            <includeArtifactIds>glassfish</includeArtifactIds>
-                            <outputDirectory>${project.build.directory}</outputDirectory>
-                        </configuration>
+                        <phase>generate-test-resources</phase>
                     </execution>
                     <execution>
                         <id>install-whiteboxes</id>
@@ -303,6 +273,16 @@
                                 </artifactItem>
                             </artifactItems>
                         </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.gmavenplus</groupId>
+                <artifactId>gmavenplus-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>fix-get-client-stubs-executed-by-AppClientMethodExecutor</id>
+                        <phase>process-test-resources</phase>
                     </execution>
                 </executions>
             </plugin>
@@ -373,35 +353,120 @@
                 <activeByDefault>true</activeByDefault>
             </activation>
             <properties>
-                <glassfish-artifact-id>glassfish</glassfish-artifact-id>
                 <tck.groups>platform,tck-javatest</tck.groups>
             </properties>
         </profile>
         <profile>
             <id>web</id>
             <properties>
-                <glassfish-artifact-id>web</glassfish-artifact-id>
                 <tck.groups>web,tck-javatest</tck.groups>
             </properties>
         </profile>
         <profile>
-            <id>appclient</id>
+            <!-- 254 tests -->
+            <id>appclient30</id>
             <build>
                 <plugins>
                     <plugin>
                         <artifactId>maven-failsafe-plugin</artifactId>
                         <executions>
                             <execution>
-                                <id>appclient</id>
+                                <id>appclient30</id>
                                 <goals>
                                     <goal>integration-test</goal>
                                 </goals>
                                 <phase>integration-test</phase>
                                 <configuration>
-                                    <dependenciesToScan>jakarta.tck:ejb30,jakarta.tck:ejb32</dependenciesToScan>
+                                    <dependenciesToScan>jakarta.tck:ejb30</dependenciesToScan>
                                     <groups>tck-appclient</groups>
                                     <includes>
-                                        <include>com.sun.ts.tests.ejb30.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb30.assembly.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb30.bb.localaccess.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb30.bb.mdb.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb30.misc.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb30.timer.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb30.tx.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb30.zombie.**.*Test</include>
+                                    </includes>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
+            <!-- 274 tests -->
+            <id>appclient30Stateful</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>appclient30Stateful</id>
+                                <goals>
+                                    <goal>integration-test</goal>
+                                </goals>
+                                <phase>integration-test</phase>
+                                <configuration>
+                                    <dependenciesToScan>jakarta.tck:ejb30</dependenciesToScan>
+                                    <groups>tck-appclient</groups>
+                                    <includes>
+                                        <include>com.sun.ts.tests.ejb30.bb.session.stateful.**.*Test</include>
+                                    </includes>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
+            <!-- 370 tests -->
+            <id>appclient30Stateless</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>appclient30Stateless</id>
+                                <goals>
+                                    <goal>integration-test</goal>
+                                </goals>
+                                <phase>integration-test</phase>
+                                <configuration>
+                                    <dependenciesToScan>jakarta.tck:ejb30</dependenciesToScan>
+                                    <groups>tck-appclient</groups>
+                                    <includes>
+                                        <include>com.sun.ts.tests.ejb30.bb.session.stateless.**.*Test</include>
+                                    </includes>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
+            <id>appclient32</id>
+            <!-- 22 tests -->
+            <build>
+                <plugins>
+                    <plugin>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>appclient32</id>
+                                <goals>
+                                    <goal>integration-test</goal>
+                                </goals>
+                                <phase>integration-test</phase>
+                                <configuration>
+                                    <dependenciesToScan>jakarta.tck:ejb32</dependenciesToScan>
+                                    <groups>tck-appclient</groups>
+                                    <includes>
                                         <include>com.sun.ts.tests.ejb32.**.*Test</include>
                                     </includes>
                                 </configuration>
@@ -413,6 +478,7 @@
         </profile>
 
         <profile>
+            <!-- 586 tests -->
             <id>ejb30bb</id>
             <build>
                 <plugins>
@@ -432,16 +498,11 @@
                                         <include>com.sun.ts.tests.ejb30.bb.**.*Test</include>
                                     </includes>
                                     <excludes>
-                                        <exclude>com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.accesstimeout.annotated.ClientEjblitejspTest</exclude>
-                                        <exclude>com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.accesstimeout.annotated.ClientEjbliteservletTest</exclude>
-                                        <exclude>com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.accesstimeout.annotated.ClientEjbliteservlet2Test</exclude>
-                                        <exclude>com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.accesstimeout.annotated.JsfClientEjblitejsfTest</exclude>
-                                        <exclude>com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.metadata.annotated.ClientEjblitejspTest</exclude>
-                                        <exclude>com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.metadata.annotated.ClientEjbliteservletTest</exclude>
-                                        <exclude>com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.metadata.annotated.ClientEjbliteservlet2Test</exclude>
-                                        <exclude>com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.metadata.annotated.JsfClientEjblitejsfTest</exclude>
+                                        <exclude>com.sun.ts.tests.ejb30.bb.mdb.**</exclude>
+                                        <exclude>com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.**</exclude>
                                         <exclude>com.sun.ts.tests.ejb30.bb.session.stateful.timeout.annotated.ClientEjblitejspTest</exclude>
                                         <exclude>com.sun.ts.tests.ejb30.bb.session.stateful.timeout.descriptor.ClientEjblitejspTest</exclude>
+                                        <exclude>com.sun.ts.tests.ejb30.bb.session.stateless.**</exclude>
                                     </excludes>
                                 </configuration>
                             </execution>
@@ -451,14 +512,68 @@
             </build>
         </profile>
         <profile>
-            <id>ejb30bbEjbLiteJspTimeoutAnnotated</id>
+            <!-- 91 tests -->
+            <id>ejb30bbMdb</id>
             <build>
                 <plugins>
                     <plugin>
                         <artifactId>maven-failsafe-plugin</artifactId>
                         <executions>
                             <execution>
-                                <id>ejb30bbEjbLiteJspTimeoutAnnotated</id>
+                                <id>ejb30bbMdb</id>
+                                <goals>
+                                    <goal>integration-test</goal>
+                                </goals>
+                                <phase>integration-test</phase>
+                                <configuration>
+                                    <dependenciesToScan>jakarta.tck:ejb30</dependenciesToScan>
+                                    <groups>${tck.groups}</groups>
+                                    <includes>
+                                        <include>com.sun.ts.tests.ejb30.bb.mdb.**</include>
+                                    </includes>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
+            <!-- 40 tests -->
+            <id>ejb30bbSessionStatefulConcurrency</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>ejb30bbSessionStatefulConcurrency</id>
+                                <goals>
+                                    <goal>integration-test</goal>
+                                </goals>
+                                <phase>integration-test</phase>
+                                <configuration>
+                                    <dependenciesToScan>jakarta.tck:ejb30</dependenciesToScan>
+                                    <groups>${tck.groups}</groups>
+                                    <includes>
+                                        <include>com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.**</include>
+                                    </includes>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
+            <id>ejb30bbSessionStatefulTimeoutAnnotated</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>ejb30bbSessionStatefulTimeoutAnnotated</id>
                                 <goals>
                                     <goal>integration-test</goal>
                                 </goals>
@@ -475,14 +590,14 @@
             </build>
         </profile>
         <profile>
-            <id>ejb30bbEjbLiteJspTimeoutDescriptor</id>
+            <id>ejb30bbSessionStatefulTimeoutDescriptor</id>
             <build>
                 <plugins>
                     <plugin>
                         <artifactId>maven-failsafe-plugin</artifactId>
                         <executions>
                             <execution>
-                                <id>ejb30bbEjbLiteJspTimeoutDescriptor</id>
+                                <id>ejb30bbSessionStatefulTimeoutDescriptor</id>
                                 <goals>
                                     <goal>integration-test</goal>
                                 </goals>
@@ -502,14 +617,15 @@
             </build>
         </profile>
         <profile>
-            <id>ejb30bbEjbLiteConcurrencyTimeout</id>
+            <!-- 352 tests -->
+            <id>ejb30bbSessionStateless</id>
             <build>
                 <plugins>
                     <plugin>
                         <artifactId>maven-failsafe-plugin</artifactId>
                         <executions>
                             <execution>
-                                <id>ejb30bbEjbLiteConcurrencyTimeout</id>
+                                <id>ejb30bbSessionStateless</id>
                                 <goals>
                                     <goal>integration-test</goal>
                                 </goals>
@@ -517,16 +633,12 @@
                                 <configuration>
                                     <dependenciesToScan>jakarta.tck:ejb30</dependenciesToScan>
                                     <groups>${tck.groups}</groups>
-                                    <test>
-                                        com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.accesstimeout.annotated.ClientEjblitejspTest,
-                                        com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.accesstimeout.annotated.ClientEjbliteservletTest
-                                        com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.accesstimeout.annotated.ClientEjbliteservlet2Test,
-                                        com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.accesstimeout.annotated.JsfClientEjblitejsfTest,
-                                        com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.metadata.annotated.ClientEjblitejspTest,
-                                        com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.metadata.annotated.ClientEjbliteservletTest,
-                                        com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.metadata.annotated.ClientEjbliteservlet2Test,
-                                        com.sun.ts.tests.ejb30.bb.session.stateful.concurrency.metadata.annotated.JsfClientEjblitejsfTest
-                                    </test>
+                                    <includes>
+                                        <include>com.sun.ts.tests.ejb30.bb.session.stateless.**</include>
+                                    </includes>
+                                    <systemPropertyVariables>
+                                        <glassfish.enableDerby>false</glassfish.enableDerby>
+                                    </systemPropertyVariables>
                                 </configuration>
                             </execution>
                         </executions>
@@ -956,7 +1068,7 @@
                                     <dependenciesToScan>jakarta.tck:ejb32</dependenciesToScan>
                                     <groups>${tck.groups}</groups>
                                     <includes>
-                                        <include>com.sun.ts.tests.ejb32.lite.timer.schedule.expire.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb32.lite.timer.schedule.expire.*Test</include>
                                     </includes>
                                 </configuration>
                             </execution>
@@ -982,7 +1094,7 @@
                                     <dependenciesToScan>jakarta.tck:ejb32</dependenciesToScan>
                                     <groups>${tck.groups}</groups>
                                     <includes>
-                                        <include>com.sun.ts.tests.ejb32.lite.timer.schedule.tx.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb32.lite.timer.schedule.tx.*Test</include>
                                     </includes>
                                 </configuration>
                             </execution>
@@ -1008,7 +1120,7 @@
                                     <dependenciesToScan>jakarta.tck:ejb32</dependenciesToScan>
                                     <groups>${tck.groups}</groups>
                                     <includes>
-                                        <include>com.sun.ts.tests.ejb32.lite.timer.schedule.txnonpersistent.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb32.lite.timer.schedule.txnonpersistent.*Test</include>
                                     </includes>
                                 </configuration>
                             </execution>
@@ -1034,9 +1146,9 @@
                                     <dependenciesToScan>jakarta.tck:ejb32</dependenciesToScan>
                                     <groups>${tck.groups}</groups>
                                     <includes>
-                                        <include>com.sun.ts.tests.ejb32.lite.timer.schedule.tz.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb32.lite.timer.schedule.tz.*Test</include>
                                         <include>com.sun.ts.tests.ejb32.lite.timer.service.**.*Test</include>
-                                        <include>com.sun.ts.tests.ejb32.lite.timer.timerconfig.**.*Test</include>
+                                        <include>com.sun.ts.tests.ejb32.lite.timer.timerconfig.*Test</include>
                                     </includes>
                                 </configuration>
                             </execution>
@@ -1075,6 +1187,7 @@
         </profile>
 
         <!-- mvn clean install -Ptck -pl :tck-enterprise-beans -Pfull,custom -Dit.test=com.sun.ts.tests.ejb30.timer.basic.concurrency.ClientEjbliteservletTest -->
+        <!-- As failsafe ignores -Dit.test in combination with dependenciesToScan, we need a special profile to run individual tests. -->
         <profile>
             <id>custom</id>
             <build>

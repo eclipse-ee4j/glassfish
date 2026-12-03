@@ -375,13 +375,13 @@ public class CallMethodRule extends Rule {
     /**
      * The parameter types of the parameters to be collected.
      */
-    protected Class<?> paramTypes[] = null;
+    protected Class<?>[] paramTypes;
 
     /**
      * The names of the classes of the parameters to be collected.
      * This attribute allows creation of the classes to be postponed until the digester is set.
      */
-    protected String paramClassNames[] = null;
+    protected String[] paramClassNames;
 
     /**
      * Should <code>MethodUtils.invokeExactMethod</code> be used for reflection.

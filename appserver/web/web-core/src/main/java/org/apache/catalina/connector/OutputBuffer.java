@@ -1,4 +1,5 @@
 /*
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation.
  * Copyright (c) 1997-2018 Oracle and/or its affiliates. All rights reserved.
  * Copyright 2004 The Apache Software Foundation
  *
@@ -167,11 +168,12 @@ public class OutputBuffer extends Writer implements ByteChunk.ByteOutputChannel 
      */
     @Override
     public void close() throws IOException {
-        if (suspended)
+        if (suspended) {
             return;
-
-        grizzlyOutputBuffer.close();
-
+        }
+        if (grizzlyOutputBuffer != null) {
+            grizzlyOutputBuffer.close();
+        }
     }
 
     /**
@@ -190,8 +192,9 @@ public class OutputBuffer extends Writer implements ByteChunk.ByteOutputChannel 
      * @throws IOException An underlying IOException occurred
      */
     protected void doFlush(boolean realFlush) throws IOException {
-        if (suspended)
+        if (suspended) {
             return;
+        }
 
         if (realFlush || !grizzlyResponse.isCommitted()) {
             grizzlyOutputBuffer.flush();
@@ -212,14 +215,17 @@ public class OutputBuffer extends Writer implements ByteChunk.ByteOutputChannel 
      */
     @Override
     public void realWriteBytes(byte buf[], int off, int cnt) throws IOException {
-        if (log.isLoggable(FINE))
+        if (log.isLoggable(FINE)) {
             log.log(FINE, "realWrite(b, " + off + ", " + cnt + ") " + grizzlyResponse);
+        }
 
-        if (grizzlyResponse == null)
+        if (grizzlyResponse == null) {
             return;
+        }
 
-        if (grizzlyOutputBuffer.isClosed())
+        if (grizzlyOutputBuffer.isClosed()) {
             return;
+        }
 
         // If we really have something to write
         if (cnt > 0) {
@@ -236,16 +242,18 @@ public class OutputBuffer extends Writer implements ByteChunk.ByteOutputChannel 
     }
 
     public void write(byte b[], int off, int len) throws IOException {
-        if (suspended)
+        if (suspended) {
             return;
+        }
 
         writeBytes(b, off, len);
 
     }
 
     private void writeBytes(byte b[], int off, int len) throws IOException {
-        if (grizzlyOutputBuffer.isClosed())
+        if (grizzlyOutputBuffer.isClosed()) {
             return;
+        }
 
         log.log(FINE, "write(b,off,len)");
 
@@ -256,8 +264,9 @@ public class OutputBuffer extends Writer implements ByteChunk.ByteOutputChannel 
 
     // XXX Char or byte ?
     public void writeByte(int b) throws IOException {
-        if (suspended)
+        if (suspended) {
             return;
+        }
 
         grizzlyOutputBuffer.writeByte(b);
         bytesWritten++;
@@ -267,8 +276,9 @@ public class OutputBuffer extends Writer implements ByteChunk.ByteOutputChannel 
 
     @Override
     public void write(int c) throws IOException {
-        if (suspended)
+        if (suspended) {
             return;
+        }
 
         grizzlyOutputBuffer.writeChar(c);
         charsWritten++;
@@ -278,8 +288,9 @@ public class OutputBuffer extends Writer implements ByteChunk.ByteOutputChannel 
     @Override
     public void write(char c[]) throws IOException {
 
-        if (suspended)
+        if (suspended) {
             return;
+        }
 
         write(c, 0, c.length);
 
@@ -288,8 +299,9 @@ public class OutputBuffer extends Writer implements ByteChunk.ByteOutputChannel 
     @Override
     public void write(char c[], int off, int len) throws IOException {
 
-        if (suspended)
+        if (suspended) {
             return;
+        }
 
         grizzlyOutputBuffer.write(c, off, len);
         charsWritten += len;
@@ -300,22 +312,26 @@ public class OutputBuffer extends Writer implements ByteChunk.ByteOutputChannel 
      */
     @Override
     public void write(String s, int off, int len) throws IOException {
-        if (suspended)
+        if (suspended) {
             return;
+        }
 
         charsWritten += len;
-        if (s == null)
+        if (s == null) {
             s = "null";
+        }
         grizzlyOutputBuffer.write(s, off, len);
     }
 
     @Override
     public void write(String s) throws IOException {
-        if (suspended)
+        if (suspended) {
             return;
+        }
 
-        if (s == null)
+        if (s == null) {
             s = "null";
+        }
         grizzlyOutputBuffer.write(s);
     }
 
@@ -607,23 +623,18 @@ public class OutputBuffer extends Writer implements ByteChunk.ByteOutputChannel 
             if (disable) {
                 return;
             }
+            final Context context = response.getContext();
             if (!Boolean.TRUE.equals(CAN_WRITE_SCOPE.get())) {
-                processWritePossible();
+                processWritePossible(context);
             } else {
-                AsyncContextImpl.getExecutorService().execute(new Runnable() {
-                    @Override
-                    public void run() {
-                        processWritePossible();
-                    }
-                });
+                AsyncContextImpl.getExecutorService().execute(() -> processWritePossible(context));
             }
         }
 
-        private void processWritePossible() {
+        private void processWritePossible(Context context) {
             ClassLoader oldCL = Thread.currentThread().getContextClassLoader();
 
             try {
-                Context context = response.getContext();
                 ClassLoader newCL = context.getLoader().getClassLoader();
                 Thread.currentThread().setContextClassLoader(newCL);
 
@@ -645,36 +656,28 @@ public class OutputBuffer extends Writer implements ByteChunk.ByteOutputChannel 
         }
 
         @Override
-        public void onError(final Throwable t) {
+        public void onError(final Throwable throwable) {
             if (disable) {
                 return;
             }
+            final Context context = response.getContext();
             disable = true;
-
             if (!Boolean.TRUE.equals(CAN_WRITE_SCOPE.get())) {
-                processError(t);
+                processError(throwable, context);
             } else {
-                AsyncContextImpl.getExecutorService().execute(new Runnable() {
-                    @Override
-                    public void run() {
-                        processError(t);
-                    }
-                });
+                AsyncContextImpl.getExecutorService().execute(() -> processError(throwable, context));
             }
         }
 
-        private void processError(final Throwable t) {
+        private void processError(final Throwable throwable, Context context) {
             ClassLoader oldCL = Thread.currentThread().getContextClassLoader();
-
             try {
-                Context context = response.getContext();
                 ClassLoader newCL = context.getLoader().getClassLoader();
                 Thread.currentThread().setContextClassLoader(newCL);
-
                 synchronized (this) {
                     try {
                         context.fireContainerEvent(ContainerEvent.BEFORE_WRITE_LISTENER_ON_ERROR, writeListener);
-                        writeListener.onError(t);
+                        writeListener.onError(throwable);
                     } finally {
                         context.fireContainerEvent(ContainerEvent.AFTER_WRITE_LISTENER_ON_ERROR, writeListener);
                     }

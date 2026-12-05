@@ -17,6 +17,7 @@
 
 package org.glassfish.weld;
 
+import com.sun.enterprise.container.common.spi.util.ComponentEnvManager;
 import com.sun.enterprise.container.common.spi.util.InjectionManager;
 import com.sun.enterprise.deploy.shared.ArchiveFactory;
 import com.sun.enterprise.deployment.Application;
@@ -43,6 +44,7 @@ import jakarta.servlet.jsp.tagext.JspTag;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -52,6 +54,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import javax.naming.NamingException;
 
 import org.glassfish.api.deployment.DeployCommandParameters;
 import org.glassfish.api.deployment.DeploymentContext;
@@ -400,15 +404,80 @@ public class WeldDeployer extends SimpleDeployer<WeldContainer, WeldApplicationC
         addCdiServicesToNonModuleBdas(deploymentImpl.getLibJarRootBdas(), injectionManager);
         addCdiServicesToNonModuleBdas(deploymentImpl.getRarRootBdas(), injectionManager);
 
+        List<WebBundleDescriptor> earlyBound = bindWebComponentEnvironments(appInfo);
+
         invocationManager.pushAppEnvironment(new WeldApplicationEnvironment(appInfo));
         try {
             doBootstrapStartup(appInfo, bootstrap, deploymentImpl);
         } catch (Throwable t) {
+            if (!earlyBound.isEmpty()) {
+                // The web module will not start, so no one would undo the early bind
+                earlyBound.forEach(this::unbindQuietly);
+            }
             doBootstrapShutdown(appInfo);
             String msgPrefix = getDeploymentErrorMsgPrefix(t);
             throw new DeploymentException(msgPrefix + t.getMessage(), t);
         } finally {
             invocationManager.popAppEnvironment();
+        }
+    }
+
+    /**
+     * Bind the component environment of CDI-enabled web modules before Weld starts.
+     * <p>
+     * The web container binds it when the module starts ({@code WebModuleContextConfig}),
+     * which happens after {@code APPLICATION_LOADED}. The Weld bootstrap runs entirely
+     * within {@code APPLICATION_LOADED}, so during {@code validateBeans()} - where Weld
+     * fires {@code AfterDeploymentValidation} - the {@code java:comp}, {@code java:module}
+     * and {@code java:app} entries of the module, including resources defined with
+     * {@code @DataSourceDefinition}, would not be bound yet. Beans created by
+     * {@code AfterDeploymentValidation} observers would then get their EE resource
+     * injection silently skipped (no current component environment) or would fail to
+     * look the resources up.
+     * <p>
+     * Web modules containing EJBs are skipped: {@code EjbDeployer} already binds their
+     * environment during the load phase. The web container binds the remaining entries
+     * (e.g. environment properties defined on the Tomcat context) when the module
+     * starts; {@code WebModuleContextConfig} detects the early bind and switches from
+     * {@code bindToComponentNamespace} to {@code addToComponentNamespace} accordingly,
+     * mirroring the EJB case.
+     *
+     * @param appInfo the application being loaded
+     * @return the modules whose environment was bound here
+     */
+    private List<WebBundleDescriptor> bindWebComponentEnvironments(ApplicationInfo appInfo) {
+        Application app = appInfo.getMetaData(Application.class);
+        if (app == null) {
+            return List.of();
+        }
+        ComponentEnvManager compEnvManager = services.getService(ComponentEnvManager.class);
+        List<WebBundleDescriptor> bound = new ArrayList<>();
+        for (WebBundleDescriptor webBundle : app.getBundleDescriptors(WebBundleDescriptor.class)) {
+            if (!isCdiEnabled(webBundle)) {
+                continue;
+            }
+            if (!webBundle.getExtensionsDescriptors(EjbBundleDescriptor.class).isEmpty()) {
+                // EjbDeployer has already bound the environment of this module
+                continue;
+            }
+            try {
+                compEnvManager.bindToComponentNamespace(webBundle);
+                bound.add(webBundle);
+            } catch (NamingException ne) {
+                bound.forEach(this::unbindQuietly);
+                throw new DeploymentException(
+                    "Could not bind the component environment of module " + webBundle.getName(), ne);
+            }
+        }
+        return bound;
+    }
+
+    private void unbindQuietly(WebBundleDescriptor webBundle) {
+        try {
+            services.getService(ComponentEnvManager.class).unbindFromComponentNamespace(webBundle);
+        } catch (NamingException | RuntimeException e) {
+            LOG.log(FINE, "Could not undo the early component environment bind of module "
+                + webBundle.getName(), e);
         }
     }
 

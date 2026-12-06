@@ -327,7 +327,7 @@
         weld-osgi-bundle.jar
         jakarta.mvc-api.jar
         jersey-mvc-jsp.jar
-        jakarta.enterprise.concurrent-api.jar
+        jakarta.concurrency-api.jar
         glassfish-corba-omgapi.jar
       </param-value>
     </init-param>

@@ -35,10 +35,12 @@
 
     <properties>
         <faces.version>${jakarta.faces-api.version}</faces.version>
-        <faces.tck.version>4.1.1</faces.tck.version>
+        <faces.tck.version>4.1.2</faces.tck.version>
         <tck.root>${project.build.directory}</tck.root>
         <tck.parentPomFile>${tck.root}/faces-tck-${faces.tck.version}/tck/pom.xml</tck.parentPomFile>
-        <selenium.version>4.22.0</selenium.version>
+        <chromedriver.version>139</chromedriver.version>
+        <selenium.version>4.37.0</selenium.version>
+        <test.selenium>true</test.selenium>
     </properties>
 
     <dependencyManagement>
@@ -49,10 +51,22 @@
                 <version>4.13.2</version>
                 <scope>test</scope>
             </dependency>
+            <!-- See https://github.com/jakartaee/faces/pull/2279#pullrequestreview-5904516724 -->
+            <dependency>
+                <groupId>org.htmlunit</groupId>
+                <artifactId>htmlunit</artifactId>
+                <version>4.13.0</version>
+                <scope>test</scope>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
     <dependencies>
+        <dependency>
+            <groupId>org.glassfish.main.distributions</groupId>
+            <artifactId>${glassfish.artifactId}</artifactId>
+            <type>zip</type>
+        </dependency>
         <dependency>
             <groupId>ee.omnifish.arquillian</groupId>
             <artifactId>arquillian-glassfish-server-managed</artifactId>
@@ -69,9 +83,10 @@
             <type>zip</type>
         </dependency>
         <dependency>
-            <groupId>org.seleniumhq.selenium</groupId>
-            <artifactId>selenium-devtools-v124</artifactId>
-            <version>${selenium.version}</version>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-lang3</artifactId>
+            <!-- The util module needs it -->
+            <scope>provided</scope>
         </dependency>
     </dependencies>
 
@@ -81,6 +96,10 @@
                 <artifactId>maven-dependency-plugin</artifactId>
                 <inherited>false</inherited>
                 <executions>
+                    <execution>
+                        <id>unpack-glassfish</id>
+                        <phase>generate-test-resources</phase>
+                    </execution>
                     <execution>
                         <id>unpack-tck</id>
                         <phase>pre-integration-test</phase>
@@ -97,14 +116,6 @@
                                     <overWrite>false</overWrite>
                                     <outputDirectory>${tck.root}</outputDirectory>
                                 </artifactItem>
-                                <artifactItem>
-                                    <groupId>org.glassfish.main.distributions</groupId>
-                                    <artifactId>glassfish</artifactId>
-                                    <version>${glassfish.version}</version>
-                                    <type>zip</type>
-                                    <overWrite>false</overWrite>
-                                    <outputDirectory>${glassfish.root}</outputDirectory>
-                                </artifactItem>
                             </artifactItems>
                         </configuration>
                     </execution>
@@ -118,7 +129,7 @@
                 </configuration>
                 <executions>
                     <execution>
-                        <id>prepare-tck-and-glassfish</id>
+                        <id>filter-tck</id>
                         <phase>pre-integration-test</phase>
                         <goals>
                             <goal>run</goal>
@@ -148,8 +159,6 @@
                                 <pom-replace file="${tck.parentPomFile}"
                                     element="version" value="1.0.9" replacement="${project.parent.version}" />
                                 <pom-replace file="${tck.parentPomFile}"
-                                    element="version" value="1.4" replacement="${omnifish.arquillian.version}" />
-                                <pom-replace file="${tck.parentPomFile}"
                                     element="version" value="${faces.tck.version}" replacement="${project.parent.version}" />
                                 <replace file="${tck.parentPomFile}">
                                     <replacetoken><![CDATA[<relativePath />]]></replacetoken>
@@ -174,13 +183,19 @@
                                     <replacetoken><![CDATA[<version>${faces.tck.version}</version>]]></replacetoken>
                                     <replacevalue><![CDATA[<version>${project.version}</version>]]></replacevalue>
                                 </replace>
-                                <replace dir="${tck.root}/faces-tck-${faces.tck.version}/tck">
-                                    <include name="**/pom.xml"/>
-                                    <replacetoken><![CDATA[<groupId>org.omnifaces.arquillian</groupId>]]></replacetoken>
-                                    <replacevalue><![CDATA[<groupId>ee.omnifish.arquillian</groupId>]]></replacevalue>
-                                </replace>
                             </target>
                         </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>integration-test</id>
+                        <phase />
+                        <inherited>false</inherited>
                     </execution>
                 </executions>
             </plugin>
@@ -213,16 +228,25 @@
                                 <argument>${tck.parentPomFile}</argument>
                                 <argument>clean</argument>
                                 <argument>install</argument>
-                                <argument>-Pcustom</argument>
+                                <argument>-Pglassfish-ci-managed</argument>
+                                <argument>-Darquillian.glassfish.version=${omnifish.arquillian.version}</argument>
                                 <argument>-Dglassfish.version=${glassfish.version}</argument>
                                 <argument>-Dglassfish.root=${glassfish.root}</argument>
                                 <argument>-Dglassfish.home=${glassfish.home}</argument>
                                 <argument>-Dmojarra.version=${mojarra.version}</argument>
-                                <argument>-Dsigtest.api.groupId=org.glassfish.mojarra</argument>
-                                <argument>-Dsigtest.api.artifactId=mojarra</argument>
-                                <argument>-Dsigtest.api.version=${mojarra.version}</argument>
-                                <!-- FIXME: Incompatible with current browsers, fixed in Faces TCK master but not in 4.1.1  -->
-                                <argument>-Dtest.selenium=false</argument>
+                                <argument>-Dmojarra.noupdate=true</argument>
+                                <argument>-Dchromedriver.version=${chromedriver.version}</argument>
+                                <argument>-Dselenium.version=${selenium.version}</argument>
+                                <argument>-Dsigtest.api.groupId=jakarta.faces</argument>
+                                <argument>-Dsigtest.api.artifactId=jakarta.faces-api</argument>
+                                <argument>-Dsigtest.api.version=${jakarta.faces-api.version}</argument>
+                                <argument>-Dtest.selenium=${test.selenium}</argument>
+                                <argument>-Dtck.mode=platform</argument>
+                                <argument>-pl</argument>
+                                <argument>${tck.faces.modules}</argument>
+                                <argument>-fae</argument>
+                                <argument>-am</argument>
+                                <argument>-Drun.test.pattern=${tck.test.pattern}</argument>
                             </arguments>
                         </configuration>
                     </execution>
@@ -232,6 +256,96 @@
     </build>
 
     <profiles>
+        <profile>
+            <id>new</id>
+            <properties>
+                <tck.faces.modules>-:old-faces-tck-parent,-:old-tck-build,-:old-tck-run,-org.eclipse.ee4j.tck.faces.old-tck-selenium:pom,-:protectedViews,-:commandLink,-org.eclipse.ee4j.tck.faces.old-tck-selenium:ajax</tck.faces.modules>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-maven</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,org.eclipse.ee4j.tck.faces.old-tck-selenium:pom,:protectedViews,:commandLink,org.eclipse.ee4j.tck.faces.old-tck-selenium:ajax</tck.faces.modules>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-application-ap</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/application/[a-p].*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-application-qz</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/application/[q-z].*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-component-ab</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/component/[a-b].*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-component-html-am</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/component/html/html[a-m].*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-component-html-nz</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/component/html/html[n-z].*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-component-ui-ao</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/component/ui[a-o].*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-component-ui-pz</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/component/ui[p-z].*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-con</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/con.*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-event</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/event/.*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-fz</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/api/jakarta_faces/[f-z].*</tck.test.pattern>
+            </properties>
+        </profile>
+        <profile>
+            <id>old-ant-spec</id>
+            <properties>
+                <tck.faces.modules>:old-faces-tck-parent,:old-tck-build,:old-tck-run</tck.faces.modules>
+                <tck.test.pattern>com/sun/ts/tests/jsf/spec/.*</tck.test.pattern>
+            </properties>
+        </profile>
+
         <profile>
             <id>custom</id>
             <build>
@@ -252,16 +366,20 @@
                                         <argument>${tck.parentPomFile}</argument>
                                         <argument>clean</argument>
                                         <argument>install</argument>
-                                        <argument>-Pcustom</argument>
+                                        <argument>-Pglassfish-ci-managed</argument>
+                                        <argument>-Darquillian.glassfish.version=${omnifish.arquillian.version}</argument>
                                         <argument>-Dglassfish.version=${glassfish.version}</argument>
                                         <argument>-Dglassfish.root=${glassfish.root}</argument>
                                         <argument>-Dglassfish.home=${glassfish.home}</argument>
                                         <argument>-Dmojarra.version=${mojarra.version}</argument>
-                                        <argument>-Dsigtest.api.groupId=org.glassfish</argument>
-                                        <argument>-Dsigtest.api.artifactId=jakarta.faces</argument>
-                                        <argument>-Dsigtest.api.version=${mojarra.version}</argument>
-                                        <!-- FIXME: Incompatible with current browsers, fixed in Faces TCK master but not in 4.1.1  -->
-                                        <argument>-Dtest.selenium=false</argument>
+                                        <argument>-Dchromedriver.version=${chromedriver.version}</argument>
+                                        <argument>-Dselenium.version=${selenium.version}</argument>
+                                        <argument>-Dsigtest.api.groupId=jakarta.faces</argument>
+                                        <argument>-Dsigtest.api.artifactId=jakarta.faces-api</argument>
+                                        <argument>-Dsigtest.api.version=${jakarta.faces-api.version}</argument>
+                                        <argument>-Dtest.selenium=${test.selenium}</argument>
+                                        <argument>-Dtest.logLevel=${test.logLevel}</argument>
+                                        <argument>-Dmaven.test.jvmoptions=${maven.test.jvmoptions}</argument>
                                         <argument>-pl</argument>
                                         <argument>${tck.modules}</argument>
                                         <argument>-am</argument>

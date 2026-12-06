@@ -1041,8 +1041,10 @@ public final class RealmAdapter extends RealmBase implements RealmInitializer, P
     }
 
     private String getResourceName(String uri, String contextPath) {
-        if (contextPath.length() < uri.length()) {
-            return uri.substring(contextPath.length());
+        int contextPathLength = contextPath == null ? 0 : contextPath.length();
+        int uriLength = uri == null ? 0 : uri.length();
+        if (uri != null && contextPathLength < uriLength) {
+            return uri.substring(contextPathLength);
         }
         return "";
     }

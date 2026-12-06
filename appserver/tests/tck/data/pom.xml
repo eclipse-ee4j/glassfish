@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
 
-    Copyright (c) 2021, 2024 Contributors to the Eclipse Foundation.
+    Copyright (c) 2021, 2026 Contributors to the Eclipse Foundation.
 
     This program and the accompanying materials are made available under the
     terms of the Eclipse Public License v. 2.0, which is available at
@@ -27,7 +27,7 @@
         <version>9.0.0-SNAPSHOT</version>
     </parent>
 
-    <artifactId>data-tck</artifactId>
+    <artifactId>tck-data</artifactId>
     <packaging>pom</packaging>
 
     <name>Data TCK Parent</name>
@@ -38,48 +38,20 @@
     </modules>
 
     <properties>
-        <glassfish.version.main>9</glassfish.version.main>
-        <glassfish.root>${project.build.directory}</glassfish.root>
-        <glassfish.home>${glassfish.root}/glassfish${glassfish.version.main}</glassfish.home>
-        <glassfish.version>${project.version}</glassfish.version>
-
         <jakarta.data.tck.version>1.1.0-M3</jakarta.data.tck.version>
-
-        <weld.version>7.0.0.CR1</weld.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
-            <!--
-                In 1.10.x ArquillianExtension lost handleTestExecutionException method,
-                however StandaloneExtension in the data-tck depends on it.
-                Note that until some test fails, you will not experience it.
-            -->
-            <dependency>
-                <groupId>org.jboss.arquillian</groupId>
-                <artifactId>arquillian-bom</artifactId>
-                <version>1.9.5.Final</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-
             <dependency>
                 <groupId>org.jboss.shrinkwrap</groupId>
                 <artifactId>shrinkwrap-api</artifactId>
                 <version>1.2.6</version>
             </dependency>
-
-            <!-- The TCK -->
             <dependency>
                 <groupId>jakarta.data</groupId>
                 <artifactId>jakarta.data-tck</artifactId>
                 <version>${jakarta.data.tck.version}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>org.testcontainers</groupId>
-                <artifactId>testcontainers</artifactId>
-                <version>${testcontainers.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -88,57 +60,58 @@
         <pluginManagement>
             <plugins>
                 <plugin>
-                    <artifactId>maven-dependency-plugin</artifactId>
-                    <executions>
-                        <execution>
-                            <id>unpack-glassfish</id>
-                            <goals>
-                                <goal>unpack</goal>
-                            </goals>
-                            <configuration>
-                                <markersDirectory>${glassfish.root}/dependency-maven-plugin-markers</markersDirectory>
-                                <artifactItems>
-                                    <artifactItem>
-                                        <groupId>org.glassfish.main.distributions</groupId>
-                                        <artifactId>${glassfish-artifact-id}</artifactId>
-                                        <version>${glassfish.version}</version>
-                                        <type>zip</type>
-                                        <overWrite>false</overWrite>
-                                        <outputDirectory>${glassfish.root}</outputDirectory>
-                                    </artifactItem>
-                                </artifactItems>
-                            </configuration>
-                        </execution>
-                    </executions>
-                </plugin>
-                <plugin>
-                    <artifactId>maven-surefire-plugin</artifactId>
+                    <artifactId>maven-failsafe-plugin</artifactId>
                     <configuration>
                         <dependenciesToScan>
                             <dependency>jakarta.data:jakarta.data-tck</dependency>
                         </dependenciesToScan>
-
-                        <!-- If running back-to-back tests at different levels
-                        use this to distinguish the results -->
+                        <includes>
+                            <include>*</include>
+                        </includes>
+                        <!-- If running back-to-back tests at different levels use this to distinguish the results -->
                         <reportNameSuffix>core</reportNameSuffix>
-
                         <systemPropertyVariables>
                             <junit.jupiter.extensions.autodetection.enabled>false</junit.jupiter.extensions.autodetection.enabled>
+                            <glassfish.systemProperties>junit.jupiter.extensions.autodetection.enabled=true</glassfish.systemProperties>
                             <glassfish.home>${glassfish.home}</glassfish.home>
 
                             <jakarta.tck.profile>core</jakarta.tck.profile>
                             <jakarta.tck.skip.deployment>false</jakarta.tck.skip.deployment>
 
-                            <glassfish.systemProperties>junit.jupiter.extensions.autodetection.enabled=true</glassfish.systemProperties>
 
                             <jimage.dir>target/jimage</jimage.dir>
                             <signature.sigTestClasspath>${glassfish.home}/glassfish/modules/jakarta.data-api.jar</signature.sigTestClasspath>
-                            <java.util.logging.config.file>target/test-classes/logging.properties</java.util.logging.config.file>
                         </systemPropertyVariables>
                     </configuration>
                 </plugin>
             </plugins>
         </pluginManagement>
+        <plugins>
+            <plugin>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>test-default</id>
+                        <phase />
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>integration-test</id>
+                        <phase />
+                        <inherited>false</inherited>
+                    </execution>
+                    <execution>
+                        <id>verify</id>
+                        <phase />
+                        <inherited>false</inherited>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
     </build>
 
     <profiles>
@@ -148,7 +121,7 @@
                 <activeByDefault>true</activeByDefault>
             </activation>
             <properties>
-                <glassfish-artifact-id>glassfish</glassfish-artifact-id>
+                <glassfish.artifactId>glassfish</glassfish.artifactId>
                 <groups>platform,tck-javatest</groups>
             </properties>
             <dependencies>
@@ -159,7 +132,6 @@
                 </dependency>
             </dependencies>
         </profile>
-
         <profile>
             <id>in-global-transaction</id>
             <!-- An alternative way of running the TCK with each test wrapped in a global transaction
@@ -169,7 +141,7 @@
                 <pluginManagement>
                     <plugins>
                         <plugin>
-                            <artifactId>maven-surefire-plugin</artifactId>
+                            <artifactId>maven-failsafe-plugin</artifactId>
                             <configuration>
                                 <systemPropertyVariables>
                                     <org.glassfish.data.tck.global-transaction>true</org.glassfish.data.tck.global-transaction>
@@ -180,23 +152,18 @@
                 </pluginManagement>
             </build>
         </profile>
-
         <profile>
             <id>full</id>
             <properties>
-                <glassfish-artifact-id>glassfish</glassfish-artifact-id>
                 <groups>platform,tck-javatest</groups>
             </properties>
         </profile>
-
         <profile>
             <id>web</id>
             <properties>
-                <glassfish-artifact-id>web</glassfish-artifact-id>
                 <groups>web,tck-javatest</groups>
             </properties>
         </profile>
-
         <profile>
             <id>arquillian-managed</id>
             <dependencies>
@@ -208,7 +175,6 @@
                 </dependency>
             </dependencies>
         </profile>
-
         <profile>
             <id>arquillian-remote</id>
             <!-- For this profile, ensure that the server is running with the following system property:

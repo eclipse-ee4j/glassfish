@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
 
-    Copyright (c) 2024, 2025 Contributors to the Eclipse Foundation.
+    Copyright (c) 2024, 2026 Contributors to the Eclipse Foundation.
 
     This program and the accompanying materials are made available under the
     terms of the Eclipse Public License v. 2.0, which is available at
@@ -29,6 +29,14 @@
 
     <name>CDI TCK Signature runner for Weld (GlassFish)</name>
     <description>Aggregates dependencies and runs the CDI Signature TCK on GlassFish</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.glassfish.main.distributions</groupId>
+            <artifactId>${glassfish.artifactId}</artifactId>
+            <type>zip</type>
+        </dependency>
+    </dependencies>
 
     <build>
         <plugins>
@@ -59,23 +67,7 @@
                     </execution>
                     <execution>
                         <id>unpack-glassfish</id>
-                        <phase>process-test-resources</phase>
-                        <goals>
-                            <goal>unpack</goal>
-                        </goals>
-                        <configuration>
-                            <markersDirectory>${glassfish.root}/dependency-maven-plugin-markers</markersDirectory>
-                            <artifactItems>
-                                <artifactItem>
-                                    <groupId>org.glassfish.main.distributions</groupId>
-                                    <artifactId>${glassfish-artifact-id}</artifactId>
-                                    <version>${glassfish.version}</version>
-                                    <type>zip</type>
-                                    <overWrite>false</overWrite>
-                                    <outputDirectory>${glassfish.root}</outputDirectory>
-                                </artifactItem>
-                            </artifactItems>
-                        </configuration>
+                        <phase>generate-test-resources</phase>
                     </execution>
                 </executions>
             </plugin>
@@ -91,7 +83,7 @@
                         <configuration>
                             <target>
                                 <!-- API jars from the GlassFish distribution -->
-                                <unzip dest="target/cdi-sigtest-classes">
+                                <unzip dest="${project.build.directory}/cdi-sigtest-classes">
                                     <fileset dir="${glassfish.home}/glassfish/modules">
                                         <include name="jakarta.annotation-api.jar" />
                                         <include name="jakarta.el-api.jar" />
@@ -108,9 +100,9 @@
             </plugin>
 
             <plugin>
-                <groupId>org.netbeans.tools</groupId>
+                <groupId>jakarta.tck</groupId>
                 <artifactId>sigtest-maven-plugin</artifactId>
-                <version>1.6</version>
+                <version>2.7</version>
                 <executions>
                     <execution>
                         <id>sigtest</id>
@@ -121,31 +113,12 @@
                     </execution>
                 </executions>
                 <configuration>
-                    <sigfile>target/sigtest/cdi-tck-core-impl-sigtest-jdk17.sig</sigfile>
+                    <sigfile>${project.build.directory}/sigtest/cdi-tck-core-impl-sigtest-jdk17.sig</sigfile>
                     <packages>jakarta.decorator,jakarta.enterprise,jakarta.interceptor</packages>
-                    <classes>target/cdi-sigtest-classes</classes>
-                    <report>target/cdi-sig-report.txt</report>
+                    <classes>${project.build.directory}/cdi-sigtest-classes</classes>
+                    <report>${project.build.directory}/cdi-sig-report.xml</report>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
-    <profiles>
-        <profile>
-            <id>full</id>
-            <activation>
-                <activeByDefault>true</activeByDefault>
-            </activation>
-            <properties>
-                <glassfish-artifact-id>glassfish</glassfish-artifact-id>
-            </properties>
-        </profile>
-        <profile>
-            <id>web</id>
-            <properties>
-                <glassfish-artifact-id>web</glassfish-artifact-id>
-            </properties>
-        </profile>
-    </profiles>
-
 </project>

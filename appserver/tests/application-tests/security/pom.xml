@@ -23,13 +23,13 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>org.glassfish.main.tests.application-tests</groupId>
+        <groupId>org.glassfish.main.tests</groupId>
         <artifactId>application-tests-individual</artifactId>
         <version>9.0.0-SNAPSHOT</version>
     </parent>
 
     <groupId>org.glassfish.main.tests.security</groupId>
-    <artifactId>security</artifactId>
+    <artifactId>security-tests</artifactId>
     <packaging>pom</packaging>
 
     <name>Individual Application Tests: Security Parent</name>

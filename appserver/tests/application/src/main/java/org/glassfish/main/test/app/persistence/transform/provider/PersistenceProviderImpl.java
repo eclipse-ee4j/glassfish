@@ -71,4 +71,10 @@ public class PersistenceProviderImpl implements PersistenceProvider {
     public ClassTransformer getClassTransformer(PersistenceUnitInfo info, Map<?, ?> properties) {
         return null;
     }
+
+    @Override
+    public ClassTransformer getClientClassTransformer(PersistenceUnitInfo info, Map<?, ?> properties) {
+        return null;
+    }
+
 }

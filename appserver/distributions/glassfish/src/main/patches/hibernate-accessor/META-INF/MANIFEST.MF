@@ -1,0 +1,17 @@
+Manifest-Version: 1.0
+Multi-Release: true
+Bundle-ManifestVersion: 2
+Bundle-Name: Hibernate Accessor
+Bundle-SymbolicName: org.hibernate.accessor
+Bundle-Version: 0.1.0
+Bundle-License: https://www.apache.org/licenses/LICENSE-2.0.txt
+Export-Package: org.hibernate.accessor;version="0.1.0";uses:="org.hibern
+ ate.accessor.spi",org.hibernate.accessor.spi;version="0.1.0";uses:="org
+ .hibernate.accessor",org.hibernate.accessor.classfile;version="0.1.0";u
+ ses:="org.hibernate.accessor,org.hibernate.accessor.spi",org.hibernate.
+ accessor.classfile.spi;version="0.1.0"
+Import-Package: org.jboss.logging;version="[3.6,4)",io.smallrye.classfil
+ e;resolution:=optional,io.smallrye.classfile.instruction;resolution:=op
+ tional
+Require-Capability: osgi.ee;filter:="(&(osgi.ee=JavaSE)(version=17))"
+

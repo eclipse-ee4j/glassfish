@@ -71,6 +71,7 @@ public class TransactionalAnnotationTest {
         }
     }
 
+    @Test
     public void testTransactionalInterceptorNEVER() throws Exception {
         TransactionalInterceptorNever transactionalInterceptorNEVER = new TransactionalInterceptorNever();
         jakarta.transaction.TransactionManager transactionManager = new TransactionManager();
@@ -89,6 +90,7 @@ public class TransactionalAnnotationTest {
         }
     }
 
+    @Test
     public void testTransactionalInterceptorNOT_SUPPORTED() throws Exception {
         TransactionalInterceptorNotSupported transactionalInterceptorNOT_SUPPORTED = new TransactionalInterceptorNotSupported();
         jakarta.transaction.TransactionManager transactionManager = new TransactionManager();
@@ -97,6 +99,7 @@ public class TransactionalAnnotationTest {
         transactionalInterceptorNOT_SUPPORTED.transactional(ctx);
     }
 
+    @Test
     public void testTransactionalInterceptorREQUIRED() throws Exception {
         TransactionalInterceptorRequired transactionalInterceptorREQUIRED = new TransactionalInterceptorRequired();
         jakarta.transaction.TransactionManager transactionManager = new TransactionManager();
@@ -109,6 +112,7 @@ public class TransactionalAnnotationTest {
         //todo equality check
     }
 
+    @Test
     public void testTransactionalInterceptorREQUIRES_NEW() throws Exception {
         TransactionalInterceptorRequiresNew transactionalInterceptorREQUIRES_NEW = new TransactionalInterceptorRequiresNew();
         jakarta.transaction.TransactionManager transactionManager = new TransactionManager();
@@ -121,6 +125,7 @@ public class TransactionalAnnotationTest {
         //todo equality check
     }
 
+    @Test
     public void testTransactionalInterceptorSUPPORTS() throws Exception {
         TransactionalInterceptorSupports transactionalInterceptorSUPPORTS = new TransactionalInterceptorSupports();
         jakarta.transaction.TransactionManager transactionManager = new TransactionManager();
@@ -132,6 +137,7 @@ public class TransactionalAnnotationTest {
         transactionManager.commit();
     }
 
+    @Test
     public void testSpecRollbackOnDontRollbackOnSample() throws Exception {
         TransactionalInterceptorRequired transactionalInterceptorREQUIRED = new TransactionalInterceptorRequired();
         jakarta.transaction.TransactionManager transactionManager = new TransactionManager();

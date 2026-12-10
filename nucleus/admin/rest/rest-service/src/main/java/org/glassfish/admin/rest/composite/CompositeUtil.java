@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022, 2025 Contributors to the Eclipse Foundation.
+ * Copyright (c) 2022, 2026 Contributors to the Eclipse Foundation.
  * Copyright (c) 2012, 2020 Oracle and/or its affiliates. All rights reserved.
  *
  * This program and the accompanying materials are made available under the
@@ -71,6 +71,8 @@ import org.glassfish.admin.rest.utils.xml.RestActionReporter;
 import org.glassfish.api.ActionReport.ExitCode;
 import org.glassfish.api.admin.ParameterMap;
 import org.glassfish.internal.api.Globals;
+import org.hibernate.accessor.AccessorFactory;
+import org.hibernate.validator.HibernateValidator;
 import org.jvnet.hk2.config.Attribute;
 import org.jvnet.hk2.config.MessageInterpolatorImpl;
 import org.objectweb.asm.AnnotationVisitor;
@@ -740,7 +742,12 @@ public class CompositeUtil {
         ClassLoader existingClassLoader = Thread.currentThread().getContextClassLoader();
         try {
             Thread.currentThread().setContextClassLoader(Validation.class.getClassLoader());
-            ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
+            // Models are defined in OSGi bundles that don't import the org.hibernate.accessor packages needed
+            // by the hidden classes the default accessor factory generates on JDK 24+, so use reflection instead.
+            ValidatorFactory validatorFactory = Validation.byProvider(HibernateValidator.class)
+                .configure()
+                .accessorFactory(AccessorFactory.reflection(MethodHandles.lookup()))
+                .buildValidatorFactory();
             ValidatorContext validatorContext = validatorFactory.usingContext();
             validatorContext.messageInterpolator(new MessageInterpolatorImpl());
             beanValidator = validatorContext.getValidator();

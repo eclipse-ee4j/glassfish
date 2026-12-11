@@ -275,8 +275,10 @@ public abstract class GFLauncher {
 
     /**
      * @param droppableOptions default java options not yet ruled out as the cause of a
-     * previous failed attempt in this launch call. Shrinks by one entry per retry, which
-     * bounds the recursion to at most {@code droppableOptions.size() + 1} attempts.
+     * previous failed attempt in this launch call. Shrinks by at least one entry per
+     * retry (all of them at once if the failure can't be attributed to a specific
+     * option), which bounds the recursion to at most {@code droppableOptions.size() + 1}
+     * attempts.
      */
     private void launchInstance(Deque<String> droppableOptions) throws GFLauncherException {
         final List<String> securityTokens = parameters.getSecurityTokens();
@@ -322,13 +324,15 @@ public abstract class GFLauncher {
             // Only retry when the failure can be attributed to one of our own
             // best-effort default options; any other failure (bad user jvm-options,
             // missing classpath entries, etc.) must surface to the caller as before.
-            String unsupportedOption = findUnsupportedOption(e.getMessage(), droppableOptions);
-            if (unsupportedOption == null) {
+            List<String> optionsToDrop = findOptionsToDrop(e.getMessage(), droppableOptions);
+            if (optionsToDrop.isEmpty()) {
                 throw new GFLauncherException("jvmfailure", e, e);
             }
-            GFLauncherLogger.warning(GFLauncherLogger.UNSUPPORTED_DEFAULT_JVM_OPTION, unsupportedOption);
-            droppableOptions.remove(unsupportedOption);
-            commandLine.removeJavaOption(unsupportedOption);
+            for (String option : optionsToDrop) {
+                GFLauncherLogger.warning(GFLauncherLogger.UNSUPPORTED_DEFAULT_JVM_OPTION, option);
+                droppableOptions.remove(option);
+                commandLine.removeJavaOption(option);
+            }
             launchInstance(droppableOptions);
         } catch (Exception e) {
             throw new GFLauncherException("jvmfailure", e, e);
@@ -340,17 +344,24 @@ public abstract class GFLauncher {
     /**
      * @param failureMessage output/message produced by the JVM that failed to start
      * @param droppableOptions default options eligible to be blamed and dropped
-     * @return the exact entry of {@code droppableOptions} that matches the VM option the
-     * JVM reported as unrecognized, or {@code null} if the failure cannot be attributed
-     * to one of them (e.g. it is a real failure, or the message has a different cause)
+     * @return the options that should be removed before retrying the launch. Usually a
+     * single entry matching the VM option name the JVM reported as unrecognized. If the
+     * failure message doesn't follow that known HotSpot format at all (e.g. a JVM vendor
+     * with different wording), the specific culprit can't be identified, so every
+     * remaining droppable option is returned as a last-resort, best-effort retry. Returns
+     * an empty list when the failure clearly cannot be attributed to any of our own
+     * default options (the message matches the format but names an unrelated flag), in
+     * which case the launch must not be retried.
      */
-    private static String findUnsupportedOption(String failureMessage, Collection<String> droppableOptions) {
+    private static List<String> findOptionsToDrop(String failureMessage, Collection<String> droppableOptions) {
         if (droppableOptions.isEmpty() || failureMessage == null) {
-            return null;
+            return List.of();
         }
         Matcher matcher = UNRECOGNIZED_VM_OPTION.matcher(failureMessage);
         if (!matcher.find()) {
-            return null;
+            // Can't tell which option (if any) is at fault - drop all remaining
+            // best-effort defaults at once instead of giving up immediately.
+            return List.copyOf(droppableOptions);
         }
         String flagName = matcher.group(1);
         for (String option : droppableOptions) {
@@ -363,10 +374,10 @@ public abstract class GFLauncher {
                 name = name.substring(0, eq);
             }
             if (name.equals(flagName)) {
-                return option;
+                return List.of(option);
             }
         }
-        return null;
+        return List.of();
     }
 
     private List<String> createCommand(final boolean securityTokensAvailable) throws GFLauncherException {

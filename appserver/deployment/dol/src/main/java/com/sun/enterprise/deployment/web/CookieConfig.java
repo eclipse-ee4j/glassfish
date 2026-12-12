@@ -1,4 +1,5 @@
 /*
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation.
  * Copyright (c) 1997, 2018 Oracle and/or its affiliates. All rights reserved.
  *
  * This program and the accompanying materials are made available under the
@@ -15,6 +16,8 @@
  */
 
 package com.sun.enterprise.deployment.web;
+
+import java.util.Map;
 
 /**
  * Objects exhibiting this interface represent a cookie-config for a servlet.
@@ -43,4 +46,15 @@ public interface CookieConfig {
 
     int getMaxAge();
     void setMaxAge(int maxAge);
+
+    /**
+     * @return the attributes of the {@code <attribute>} elements, by name, in document order; never {@code null}
+     */
+    Map<String, String> getAttributes();
+
+    /**
+     * @param name the {@code <attribute-name>}
+     * @param value the {@code <attribute-value>}
+     */
+    void setAttribute(String name, String value);
 }

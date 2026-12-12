@@ -1,4 +1,5 @@
 /*
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation.
  * Copyright (c) 1997, 2018 Oracle and/or its affiliates. All rights reserved.
  *
  * This program and the accompanying materials are made available under the
@@ -18,6 +19,10 @@ package org.glassfish.web.deployment.descriptor;
 
 import com.sun.enterprise.deployment.web.CookieConfig;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import org.glassfish.deployment.common.Descriptor;
 
 /**
@@ -33,6 +38,7 @@ public class CookieConfigDescriptor extends Descriptor implements CookieConfig {
     private boolean httpOnly = true;
     private boolean secure;
     private int maxAge = -1;
+    private final Map<String, String> attributes = new LinkedHashMap<>();
 
     public String getDomain() {
         return domain;
@@ -82,6 +88,16 @@ public class CookieConfigDescriptor extends Descriptor implements CookieConfig {
         this.maxAge = maxAge;
     }
 
+    @Override
+    public Map<String, String> getAttributes() {
+        return Collections.unmodifiableMap(attributes);
+    }
+
+    @Override
+    public void setAttribute(String name, String value) {
+        attributes.put(name, value);
+    }
+
     public void print(StringBuffer toStringBuffer) {
         if (getName() != null) {
             toStringBuffer.append("\n cookie name ").append(getName());
@@ -98,5 +114,6 @@ public class CookieConfigDescriptor extends Descriptor implements CookieConfig {
         toStringBuffer.append("\n cookie httpOnly ").append(httpOnly);
         toStringBuffer.append("\n cookie secure ").append(secure);
         toStringBuffer.append("\n cookie maxAge ").append(maxAge);
+        toStringBuffer.append("\n cookie attributes ").append(attributes);
     }
 }

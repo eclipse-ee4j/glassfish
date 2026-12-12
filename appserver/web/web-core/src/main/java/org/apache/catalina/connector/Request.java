@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022, 2024 Contributors to the Eclipse Foundation.
+ * Copyright (c) 2022, 2026 Contributors to the Eclipse Foundation.
  * Copyright (c) 1997-2018 Oracle and/or its affiliates. All rights reserved.
  * Copyright 2004 The Apache Software Foundation
  *
@@ -66,7 +66,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.ResourceBundle;
+import java.util.Set;
 import java.util.TimeZone;
+import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Logger;
@@ -121,6 +123,7 @@ import static jakarta.servlet.DispatcherType.REQUEST;
 import static jakarta.servlet.RequestDispatcher.ERROR_EXCEPTION;
 import static jakarta.servlet.RequestDispatcher.INCLUDE_SERVLET_PATH;
 import static jakarta.servlet.http.HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
+import static java.lang.String.CASE_INSENSITIVE_ORDER;
 import static java.util.logging.Level.FINEST;
 import static java.util.logging.Level.SEVERE;
 import static java.util.logging.Level.WARNING;
@@ -149,6 +152,12 @@ import static org.apache.catalina.LogFacade.LOGIN_WITH_AUTH_CONFIG;
 import static org.apache.catalina.LogFacade.NO_AUTHENTICATOR;
 import static org.apache.catalina.LogFacade.NULL_ATTRIBUTE_NAME_EXCEPTION;
 import static org.apache.catalina.LogFacade.REQUEST_CALLED_WITHOUT_MULTIPART_CONFIG_EXCEPTION;
+import static org.apache.catalina.core.Constants.COOKIE_COMMENT_ATTR;
+import static org.apache.catalina.core.Constants.COOKIE_DOMAIN_ATTR;
+import static org.apache.catalina.core.Constants.COOKIE_HTTP_ONLY_ATTR;
+import static org.apache.catalina.core.Constants.COOKIE_MAX_AGE_ATTR;
+import static org.apache.catalina.core.Constants.COOKIE_PATH_ATTR;
+import static org.apache.catalina.core.Constants.COOKIE_SECURE_ATTR;
 import static org.apache.catalina.LogFacade.REQUEST_NOT_PUT_INTO_ASYNC_MODE_EXCEPTION;
 import static org.apache.catalina.LogFacade.REQUEST_WITHIN_SCOPE_OF_FILTER_OR_SERVLET_EXCEPTION;
 import static org.apache.catalina.LogFacade.START_ASYNC_CALLED_AGAIN_EXCEPTION;
@@ -174,6 +183,16 @@ public class Request implements HttpRequest, HttpServletRequest {
 
     private static final Logger log = LogFacade.getLogger();
     private static final ResourceBundle rb = log.getResourceBundle();
+
+    /**
+     * The attributes which {@link #configureSessionCookie(Cookie)} sets from the getters of {@link SessionCookieConfig}.
+     */
+    private static final Set<String> SESSION_COOKIE_CONFIG_PROPERTIES = new TreeSet<>(CASE_INSENSITIVE_ORDER);
+
+    static {
+        SESSION_COOKIE_CONFIG_PROPERTIES.addAll(List.of(COOKIE_COMMENT_ATTR, COOKIE_DOMAIN_ATTR, COOKIE_HTTP_ONLY_ATTR,
+            COOKIE_MAX_AGE_ATTR, COOKIE_PATH_ATTR, COOKIE_SECURE_ATTR));
+    }
 
     // ----------------------------------------------------------- Statics
     /**
@@ -2888,6 +2907,12 @@ public class Request implements HttpRequest, HttpServletRequest {
             }
             cookie.setHttpOnly(sessionCookieConfig.isHttpOnly());
             cookie.setMaxAge(sessionCookieConfig.getMaxAge());
+
+            for (Map.Entry<String, String> attribute : sessionCookieConfig.getAttributes().entrySet()) {
+                if (!SESSION_COOKIE_CONFIG_PROPERTIES.contains(attribute.getKey())) {
+                    cookie.setAttribute(attribute.getKey(), attribute.getValue());
+                }
+            }
         }
 
         if (requestedSessionCookiePath != null) {

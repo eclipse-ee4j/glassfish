@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Contributors to the Eclipse Foundation
+ * Copyright (c) 2022, 2026 Contributors to the Eclipse Foundation
  * Copyright (c) 1997, 2018 Oracle and/or its affiliates. All rights reserved.
  *
  * This program and the accompanying materials are made available under the
@@ -68,6 +68,9 @@ public interface WebTagNames extends TagNames {
     String HTTP_ONLY = "http-only";
     String SECURE = "secure";
     String MAX_AGE = "max-age";
+    String ATTRIBUTE = "attribute";
+    String ATTRIBUTE_NAME = "attribute-name";
+    String ATTRIBUTE_VALUE = "attribute-value";
     String TRACKING_MODE = "tracking-mode";
     String WELCOME_FILE_LIST = "welcome-file-list";
     String WELCOME_FILE = "welcome-file";

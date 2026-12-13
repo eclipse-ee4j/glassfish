@@ -321,22 +321,33 @@ public abstract class GFLauncher {
                 writeSecurityTokens(glassFishProcess, processStreamDrainer, securityTokens);
             }
         } catch (GFLauncherException e) {
-            // Only retry when the failure can be attributed to one of our own
-            // best-effort default options; any other failure (bad user jvm-options,
-            // missing classpath entries, etc.) must surface to the caller as before.
-            List<String> optionsToDrop = findOptionsToDrop(e.getMessage(), droppableOptions);
-            if (optionsToDrop.isEmpty()) {
-                throw new GFLauncherException("jvmfailure", e, e);
-            }
-            for (String option : optionsToDrop) {
-                GFLauncherLogger.warning(GFLauncherLogger.UNSUPPORTED_DEFAULT_JVM_OPTION, option);
-                droppableOptions.remove(option);
-                commandLine.removeJavaOption(option);
-            }
-            launchInstance(droppableOptions);
+            handleLaunchFailure(e, droppableOptions);
         } catch (Exception e) {
             throw new GFLauncherException("jvmfailure", e, e);
         }
+    }
+
+    /**
+     * Handles a failure to launch the glassFishProcess. Only retries when the failure
+     * can be attributed to one of our own best-effort default options; any other
+     * failure (bad user jvm-options, missing classpath entries, etc.) is wrapped and
+     * rethrown to the caller as before.
+     *
+     * @param e the failure thrown while attempting to launch the process
+     * @param droppableOptions default java options not yet ruled out as the cause of a
+     * previous failed attempt in this launch call
+     */
+    private void handleLaunchFailure(GFLauncherException e, Deque<String> droppableOptions) throws GFLauncherException {
+        List<String> optionsToDrop = findOptionsToDrop(e.getMessage(), droppableOptions);
+        if (optionsToDrop.isEmpty()) {
+            throw new GFLauncherException("jvmfailure", e, e);
+        }
+        for (String option : optionsToDrop) {
+            GFLauncherLogger.warning(GFLauncherLogger.UNSUPPORTED_DEFAULT_JVM_OPTION, option);
+            droppableOptions.remove(option);
+            commandLine.removeJavaOption(option);
+        }
+        launchInstance(droppableOptions);
     }
 
     private static final Pattern UNRECOGNIZED_VM_OPTION = Pattern.compile("Unrecognized VM option '([^']+)'");

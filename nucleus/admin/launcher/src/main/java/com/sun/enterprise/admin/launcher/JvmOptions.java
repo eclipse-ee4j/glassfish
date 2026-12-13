@@ -291,26 +291,31 @@ class JvmOptions {
             sysProps.put(JVM_OPT_LOGGING_CFG_BLOCK, "true");
         }
 
-        // Note: -XX options are unstable, JVM-implementation-specific flags with no
-        // compatibility guarantee. Unlike -D system properties, an unrecognized -XX
-        // option makes the HotSpot JVM refuse to start at all (fatal "Unrecognized VM
-        // option" error) instead of being ignored. This is safe only because GlassFish
-        // already requires a HotSpot-based Java 21+ runtime (see <release> in
-        // nucleus/parent/pom.xml), where -XX:(+/-)UseBASE64Intrinsics is a stable
-        // {product} flag. Do not add other -XX defaults here without confirming they
-        // exist on every JDK version/vendor GlassFish supports.
-        // As a safety net for JVMs where it is still rejected, the option is recorded
-        // in autoAddedOptions so GFLauncher can retry the launch without it instead of
-        // failing outright - see GFLauncher.launchInstance().
-        boolean useBase64IntrinsicsSet = false;
+        addDefaultXxOptionIfMissing("UseBASE64Intrinsics", "-");
+    }
+
+    /**
+     * Adds a default {@code -XX} option (e.g. {@code -XX:-UseBASE64Intrinsics}) unless an
+     * option for the same flag name is already present in {@code xxProps} (e.g. because
+     * the user configured it explicitly in domain.xml). The added option is recorded in
+     * {@link #autoAddedOptions} so {@code GFLauncher} may retry the launch without it if
+     * the configured JVM doesn't support it.
+     *
+     * @param flagName the bare {@code -XX} flag name, e.g. {@code "UseBASE64Intrinsics"},
+     * without the {@code -XX:}/{@code +}/{@code -} prefix
+     * @param defaultValuePrefix {@code "+"} or {@code "-"} to enable or disable the flag
+     * by default
+     */
+    private void addDefaultXxOptionIfMissing(String flagName, String defaultValuePrefix) {
+        boolean alreadySet = false;
         for (String xxProp : xxProps.keySet()) {
-            if (xxProp.endsWith("UseBASE64Intrinsics")) {
-                useBase64IntrinsicsSet = true;
+            if (xxProp.endsWith(flagName)) {
+                alreadySet = true;
                 break;
             }
         }
-        if (!useBase64IntrinsicsSet) {
-            String option = "-XX:-UseBASE64Intrinsics";
+        if (!alreadySet) {
+            String option = "-XX:" + defaultValuePrefix + flagName;
             addXxProp(option);
             autoAddedOptions.add(option);
         }

@@ -170,7 +170,7 @@
 
         <!-- Jakarta WebSocket -->
         <jakarta.websocket-api.version>2.3.0-M2</jakarta.websocket-api.version>
-        <tyrus.version>2.3.0-M1</tyrus.version>
+        <tyrus.version>2.3.0-M2</tyrus.version>
 
         <!-- Jakarta Concurrency -->
         <jakarta.concurrency-api.version>3.2.0-M3</jakarta.concurrency-api.version>

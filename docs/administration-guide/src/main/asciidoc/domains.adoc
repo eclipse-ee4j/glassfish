@@ -789,25 +789,18 @@ SERVICE_NAME: domain1
 
 ==== To Configure a DAS or an Instance for Automatic Restart on Linux
 
-On Linux systems, the `create-service` subcommand creates a
-System-V-style initialization script
-`/etc/init.d/GlassFish_`domain-or-instance-name and installs a link to
-this script in any `/etc/rc`N`.d` directory that is present, where N is
-`0`, `1`, `2`, `3`, `4`, `5`, `6`, and `S`. After this subcommand
-creates the script, you must use this script to start, stop, or restart
-the domain or instance.
+On Linux hosts running systemd, `create-service` installs and enables
+`/etc/systemd/system/glassfish-<name>.service` for the next boot.
+The name defaults to the domain or instance name. Use `--name` to
+override it. The service runs as the account specified by `--serviceuser`
+and restarts on failure. Use `systemctl` to start it immediately.
 
-The script automatically restarts the domain or instance only during a
-reboot. If the domain or instance is stopped, but the host remains
-running, the domain or instance is not restarted automatically. To
-restart the domain or instance, you must run the script manually.
+Before migrating, stop the old `GlassFish_<name>` service and remove
+its init script and runlevel links to prevent duplicate starts.
+On Linux hosts without systemd, `create-service` continues to install
+the System V script in `/etc/init.d` and its runlevel links.
 
-You might no longer require the domain or instance to be automatically
-restarted during a reboot. In this situation, use the operating system
-to delete the initialization script and the link to the script that the
-`create-service` subcommand creates.
-
-The `create-service` subcommand must be run as the OS-level root user.
+Run `create-service` as root.
 
 Create the service by using the xref:reference-manual.adoc#create-service[`create-service`]
 subcommand.
@@ -815,28 +808,12 @@ subcommand.
 [[domains-ex-3-12]]
 Example 3-12 Creating a Service to Restart a DAS Automatically on Linux
 
-This example creates a service for the default domain on a system that
-is running Linux.
+This example enables and starts domain1 on a systemd host.
 
 [source]
 ----
-asadmin> create-service
-Found the Linux Service and successfully uninstalled it.
-The Service was created successfully. Here are the details:
-Name of the service:domain1
-Type of the service:Domain
-Configuration location of the service:/etc/init.d/GlassFish_domain1
-User account that will run the service: root
-You have created the service but you need to start it yourself.
-Here are the most typical Linux commands of interest:
-
-* /etc/init.d/GlassFish_domain1 start
-* /etc/init.d/GlassFish_domain1 stop
-* /etc/init.d/GlassFish_domain1 restart
-
-For your convenience this message has also been saved to this file:
-/export/glassfish8/glassfish/domains/domain1/PlatformServices.log
-Command create-service executed successfully.
+asadmin create-service --serviceuser glassfish domain1
+systemctl start glassfish-domain1.service
 ----
 
 [[to-configure-a-das-or-an-instance-for-automatic-restart-on-oracle-solaris]]

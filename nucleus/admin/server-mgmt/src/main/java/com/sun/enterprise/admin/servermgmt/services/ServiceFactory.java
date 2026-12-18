@@ -20,11 +20,17 @@ package com.sun.enterprise.admin.servermgmt.services;
 import com.sun.enterprise.util.OS;
 import com.sun.enterprise.util.io.ServerDirs;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 public final class ServiceFactory {
 
     public static Service getService(ServerDirs dirs, AppserverServiceType type) {
         // the order matters!
         if (OS.isLinux()) {
+            if (Files.isDirectory(Path.of("/run/systemd/system"))) {
+                return new SystemdService(dirs, type);
+            }
             return new LinuxService(dirs, type);
         }
         if (WindowsService.apropos()) {

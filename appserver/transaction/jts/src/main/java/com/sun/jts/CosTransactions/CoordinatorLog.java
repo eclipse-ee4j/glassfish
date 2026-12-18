@@ -1054,7 +1054,7 @@ class CoordinatorLog extends java.lang.Object implements LogUpcallTarget {
      * @return  Indicates success of the operation.
      *
      */
-    private static boolean openLog() {
+    private static synchronized boolean openLog() {
         boolean result = false;
         String logName;
         CoordinatorLogStateHolder logStateHolder = defaultLogStateHolder;
@@ -1107,7 +1107,7 @@ class CoordinatorLog extends java.lang.Object implements LogUpcallTarget {
      * @return  Indicates success of the operation.
      *
      */
-    private static boolean openLog(String logPath) {
+    private static synchronized boolean openLog(String logPath) {
         boolean result = false;
         String logName;
         CoordinatorLogStateHolder logStateHolder = getStateHolder(logPath);

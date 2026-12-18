@@ -188,9 +188,13 @@ public class WebModuleContextConfig extends ContextConfig {
                 boolean webBundleContainsEjbs
                     = !webBundleDescriptor.getExtensionsDescriptors(EjbBundleDescriptor.class).isEmpty();
 
-                // If .war contains EJBs, .war-defined dependencies have already been bound by
-                // EjbDeployer, so just add the dependencies from outside the .war
-                if (webBundleContainsEjbs) {
+                // If the .war contains EJBs, its dependencies have already been bound by
+                // EjbDeployer; the CDI integration binds them even earlier for the Weld
+                // bootstrap (#26337). In both cases just add the remaining dependencies.
+                boolean alreadyBound = namingMgr.getJndiNameEnvironment(
+                    namingMgr.getComponentEnvId(webBundleDescriptor)) != null;
+
+                if (webBundleContainsEjbs || alreadyBound) {
                     namingMgr.addToComponentNamespace(webBundleDescriptor, envProps, resRefs);
                 } else {
                     namingMgr.bindToComponentNamespace(webBundleDescriptor);

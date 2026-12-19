@@ -142,6 +142,19 @@ public final class CommandLine implements Iterable<String> {
     }
 
 
+    /**
+     * Removes the first occurrence of a previously appended java option. Used only when
+     * the launched JVM rejected a best-effort/default option and the launcher needs to
+     * retry the launch without it.
+     *
+     * @param option exact value previously passed to {@link #appendJavaOption(String)}
+     * @return true if an entry was found and removed
+     */
+    boolean removeJavaOption(String option) {
+        return command.remove(toQuotedIfNeeded(option));
+    }
+
+
     @Override
     public Iterator<String> iterator() {
         return command.iterator();

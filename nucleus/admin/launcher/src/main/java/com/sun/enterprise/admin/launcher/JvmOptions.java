@@ -46,6 +46,11 @@ class JvmOptions {
     Map<String, String> plainProps = new LinkedHashMap<>();
     int osgiPort = -1;
 
+    // Options added by addMissing() rather than by the user/domain.xml. Unlike
+    // user-configured options, these are best-effort: if the target JVM rejects one of
+    // them at startup, GFLauncher may retry the launch without it instead of failing.
+    private final List<String> autoAddedOptions = new ArrayList<>();
+
     JvmOptions(List<String> options) throws GFLauncherException {
         // We get them from domain.xml as a list of Strings
         // -Dx=y -Dxx -XXfoo -XXgoo=zzz -client -server
@@ -135,6 +140,15 @@ class JvmOptions {
         }
 
         return postProcessOrdering(options);
+    }
+
+    /**
+     * @return the exact option strings added by {@link #addMissing()} rather than
+     * supplied by the user/domain.xml. GFLauncher may drop these and retry the launch if
+     * the target JVM rejects one of them, since they are defaults, not explicit requests.
+     */
+    List<String> getAutoAddedOptions() {
+        return List.copyOf(autoAddedOptions);
     }
 
     Map<String, String> getCombinedMap() {
@@ -275,6 +289,35 @@ class JvmOptions {
         if (sysProps.get(JVM_OPT_LOGGING_CFG_BLOCK) == null
             && sysProps.get(JVM_OPT_LOGGING_MANAGER).equals(CLASS_LOG_MANAGER_GLASSFISH)) {
             sysProps.put(JVM_OPT_LOGGING_CFG_BLOCK, "true");
+        }
+
+        addDefaultXxOptionIfMissing("UseBASE64Intrinsics", "-");
+    }
+
+    /**
+     * Adds a default {@code -XX} option (e.g. {@code -XX:-UseBASE64Intrinsics}) unless an
+     * option for the same flag name is already present in {@code xxProps} (e.g. because
+     * the user configured it explicitly in domain.xml). The added option is recorded in
+     * {@link #autoAddedOptions} so {@code GFLauncher} may retry the launch without it if
+     * the configured JVM doesn't support it.
+     *
+     * @param flagName the bare {@code -XX} flag name, e.g. {@code "UseBASE64Intrinsics"},
+     * without the {@code -XX:}/{@code +}/{@code -} prefix
+     * @param defaultValuePrefix {@code "+"} or {@code "-"} to enable or disable the flag
+     * by default
+     */
+    private void addDefaultXxOptionIfMissing(String flagName, String defaultValuePrefix) {
+        boolean alreadySet = false;
+        for (String xxProp : xxProps.keySet()) {
+            if (xxProp.endsWith(flagName)) {
+                alreadySet = true;
+                break;
+            }
+        }
+        if (!alreadySet) {
+            String option = "-XX:" + defaultValuePrefix + flagName;
+            addXxProp(option);
+            autoAddedOptions.add(option);
         }
     }
 

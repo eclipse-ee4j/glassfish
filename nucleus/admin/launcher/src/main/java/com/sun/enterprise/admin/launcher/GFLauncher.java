@@ -30,9 +30,15 @@ import java.lang.System.Logger;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static com.sun.enterprise.admin.launcher.GFLauncher.LaunchType.fake;
@@ -156,6 +162,20 @@ public abstract class GFLauncher {
     }
 
     /**
+     * Java options that were injected by this launcher as best-effort defaults rather
+     * than explicitly requested by the user or domain.xml. If the target JVM rejects one
+     * of these at startup (e.g. an unsupported -XX flag), {@link #launchInstance()} may
+     * retry once without it instead of failing the whole launch. Subclasses that inject
+     * such defaults should override this; the base implementation returns none, so by
+     * default no option is ever silently dropped.
+     *
+     * @return java options eligible to be dropped and retried without
+     */
+    List<String> getOptionalJvmOptions() {
+        return List.of();
+    }
+
+    /**
      * Returns the exit value of the glassFishProcess.
      * This only makes sense when we ran in verbose mode and waited for the glassFishProcess to exit
      * in the {@link #waiForExit(Process)} method.
@@ -250,6 +270,17 @@ public abstract class GFLauncher {
     }
 
     private void launchInstance() throws GFLauncherException {
+        launchInstance(new ArrayDeque<>(getOptionalJvmOptions()));
+    }
+
+    /**
+     * @param droppableOptions default java options not yet ruled out as the cause of a
+     * previous failed attempt in this launch call. Shrinks by at least one entry per
+     * retry (all of them at once if the failure can't be attributed to a specific
+     * option), which bounds the recursion to at most {@code droppableOptions.size() + 1}
+     * attempts.
+     */
+    private void launchInstance(Deque<String> droppableOptions) throws GFLauncherException {
         final List<String> securityTokens = parameters.getSecurityTokens();
         final List<String> cmds = createCommand(!securityTokens.isEmpty());
 
@@ -289,9 +320,75 @@ public abstract class GFLauncher {
             if (!securityTokens.isEmpty()) {
                 writeSecurityTokens(glassFishProcess, processStreamDrainer, securityTokens);
             }
+        } catch (GFLauncherException e) {
+            handleLaunchFailure(e, droppableOptions);
         } catch (Exception e) {
             throw new GFLauncherException("jvmfailure", e, e);
         }
+    }
+
+    /**
+     * Handles a failure to launch the glassFishProcess. Only retries when the failure
+     * can be attributed to one of our own best-effort default options; any other
+     * failure (bad user jvm-options, missing classpath entries, etc.) is wrapped and
+     * rethrown to the caller as before.
+     *
+     * @param e the failure thrown while attempting to launch the process
+     * @param droppableOptions default java options not yet ruled out as the cause of a
+     * previous failed attempt in this launch call
+     */
+    private void handleLaunchFailure(GFLauncherException e, Deque<String> droppableOptions) throws GFLauncherException {
+        List<String> optionsToDrop = findOptionsToDrop(e.getMessage(), droppableOptions);
+        if (optionsToDrop.isEmpty()) {
+            throw new GFLauncherException("jvmfailure", e, e);
+        }
+        for (String option : optionsToDrop) {
+            GFLauncherLogger.warning(GFLauncherLogger.UNSUPPORTED_DEFAULT_JVM_OPTION, option);
+            droppableOptions.remove(option);
+            commandLine.removeJavaOption(option);
+        }
+        launchInstance(droppableOptions);
+    }
+
+    private static final Pattern UNRECOGNIZED_VM_OPTION = Pattern.compile("Unrecognized VM option '([^']+)'");
+
+    /**
+     * @param failureMessage output/message produced by the JVM that failed to start
+     * @param droppableOptions default options eligible to be blamed and dropped
+     * @return the options that should be removed before retrying the launch. Usually a
+     * single entry matching the VM option name the JVM reported as unrecognized. If the
+     * failure message doesn't follow that known HotSpot format at all (e.g. a JVM vendor
+     * with different wording), the specific culprit can't be identified, so every
+     * remaining droppable option is returned as a last-resort, best-effort retry. Returns
+     * an empty list when the failure clearly cannot be attributed to any of our own
+     * default options (the message matches the format but names an unrelated flag), in
+     * which case the launch must not be retried.
+     */
+    private static List<String> findOptionsToDrop(String failureMessage, Collection<String> droppableOptions) {
+        if (droppableOptions.isEmpty() || failureMessage == null) {
+            return List.of();
+        }
+        Matcher matcher = UNRECOGNIZED_VM_OPTION.matcher(failureMessage);
+        if (!matcher.find()) {
+            // Can't tell which option (if any) is at fault - drop all remaining
+            // best-effort defaults at once instead of giving up immediately.
+            return List.copyOf(droppableOptions);
+        }
+        String flagName = matcher.group(1);
+        for (String option : droppableOptions) {
+            String name = option.startsWith("-XX:") ? option.substring(4) : option;
+            if (name.startsWith("+") || name.startsWith("-")) {
+                name = name.substring(1);
+            }
+            int eq = name.indexOf('=');
+            if (eq >= 0) {
+                name = name.substring(0, eq);
+            }
+            if (name.equals(flagName)) {
+                return List.of(option);
+            }
+        }
+        return List.of();
     }
 
     private List<String> createCommand(final boolean securityTokensAvailable) throws GFLauncherException {
@@ -517,6 +614,17 @@ public abstract class GFLauncher {
      * @returns null in case the process is NOT dead or succeeded
      */
     private static String getDeadProcessTrace(Process process, ProcessStreamDrainer drainer) {
+        // A JVM that aborts very early (e.g. an unrecognized -XX option) can still be
+        // isAlive() == true for a brief moment right after ProcessBuilder.start()
+        // returns, especially under heavier/loaded JVMs. Give it a short, bounded chance
+        // to finish failing before concluding the launch succeeded; this does not delay
+        // a healthy server start by more than this timeout, since waitFor returns as soon
+        // as the process exits.
+        try {
+            process.waitFor(500, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
         if (process.isAlive()) {
             return null;
         }

@@ -80,7 +80,7 @@
         <dependency>
             <groupId>org.wiremock</groupId>
             <artifactId>wiremock</artifactId>
-            <version>3.13.2</version>
+            <version>3.13.3</version>
             <!-- Requirement of the wiremock plugin -->
             <scope>compile</scope>
         </dependency>

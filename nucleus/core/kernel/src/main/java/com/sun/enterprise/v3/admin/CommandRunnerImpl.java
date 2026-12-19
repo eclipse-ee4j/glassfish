@@ -36,8 +36,6 @@ import jakarta.inject.Singleton;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
-import jakarta.validation.ValidatorContext;
-import jakarta.validation.ValidatorFactory;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -113,6 +111,7 @@ import org.glassfish.internal.api.events.CommandInvokedEvent;
 import org.glassfish.internal.api.events.InvokeEventService;
 import org.glassfish.internal.deployment.DeploymentTargetResolver;
 import org.glassfish.kernel.KernelLoggerInfo;
+import org.hibernate.validator.HibernateValidator;
 import org.jvnet.hk2.annotations.Service;
 import org.jvnet.hk2.component.MultiMap;
 import org.jvnet.hk2.config.InjectionManager;
@@ -121,8 +120,10 @@ import org.jvnet.hk2.config.MessageInterpolatorImpl;
 import org.jvnet.hk2.config.UnsatisfiedDependencyException;
 
 import static com.sun.enterprise.util.Utility.isEmpty;
+import static java.lang.invoke.MethodHandles.lookup;
 import static java.util.logging.Level.SEVERE;
 import static org.glassfish.common.util.Constants.PASSWORD_ATTRIBUTE_NAMES;
+import static org.hibernate.accessor.AccessorFactory.reflection;
 
 /**
  * Encapsulates the logic needed to execute a server-side command (for example,
@@ -468,11 +469,19 @@ public class CommandRunnerImpl implements CommandRunner<AdminCommandJob> {
 
         ClassLoader cl = Thread.currentThread().getContextClassLoader();
         try {
-            Thread.currentThread().setContextClassLoader(org.hibernate.validator.HibernateValidator.class.getClassLoader());
-            ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
-            ValidatorContext validatorContext = validatorFactory.usingContext();
-            validatorContext.messageInterpolator(new MessageInterpolatorImpl());
-            beanValidator = validatorContext.getValidator();
+            Thread.currentThread().setContextClassLoader(HibernateValidator.class.getClassLoader());
+
+            // Command classes live in OSGi bundles that don't import the org.hibernate.accessor packages needed
+            // by the hidden classes the default accessor factory generates on JDK 24+, so use reflection instead.
+            beanValidator =
+                    Validation.byProvider(HibernateValidator.class)
+                              .configure()
+                              .accessorFactory(reflection(lookup()))
+                              .buildValidatorFactory()
+                              .usingContext()
+                              .messageInterpolator(new MessageInterpolatorImpl())
+                              .getValidator();
+
         } finally {
             Thread.currentThread().setContextClassLoader(cl);
         }

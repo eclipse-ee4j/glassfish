@@ -21,7 +21,7 @@ Export-Package: org.eclipse.microprofile.health;version="3.0";uses:="jak
  arta.enterprise.util,jakarta.inject,org.eclipse.microprofile.health.spi
  ",org.eclipse.microprofile.health.spi;version="1.1";uses:="org.eclipse.
  microprofile.health"
-Import-Package: jakarta.enterprise.util;version="[3.0,5)",jakarta.inject
+Import-Package: jakarta.enterprise.util;version="[3.0,6)",jakarta.inject
  ;version="[2.0,5)",java.lang,java.lang.annotation,java.lang.invoke,java
  .security,java.util,java.util.logging,org.eclipse.microprofile.health;v
  ersion="[3.0,5)",org.eclipse.microprofile.health.spi;version="[1.1,2)"

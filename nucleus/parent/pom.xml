@@ -99,7 +99,9 @@
         <!-- WARN: Manifest must be patched: -->
         <!-- Added: org.osgi.framework;resolution:=optional -->
         <!-- Changed: Jakarta Annotation was [2,3), we need [2, 4) -->
-        <hibernate-validator.version>9.1.4.Final</hibernate-validator.version>
+        <hibernate-validator.version>9.2.0.Final</hibernate-validator.version>
+        <!-- WARN: Not an OSGi bundle, the manifest must be patched -->
+        <hibernate-accessor.version>0.1.0</hibernate-accessor.version>
 
         <!-- Jakarta XML Web Services -->
         <jakarta.xml.ws-api.version>4.0.3</jakarta.xml.ws-api.version>
@@ -114,12 +116,12 @@
 
         <!-- Jakarta CDI -->
         <jakarta.cdi-api.version>4.1.0</jakarta.cdi-api.version>
-        <weld.version>6.0.4.Final</weld.version>
+        <weld.version>6.0.5.Final</weld.version>
         <jboss.classfilewriter.version>1.3.1.Final</jboss.classfilewriter.version>
 
         <!-- Jakarta XML Binding -->
-        <jakarta.xml.bind-api.version>4.0.5</jakarta.xml.bind-api.version>
-        <jakarta.jaxb-impl.version>4.0.9</jakarta.jaxb-impl.version>
+        <jakarta.xml.bind-api.version>4.0.6</jakarta.xml.bind-api.version>
+        <jakarta.jaxb-impl.version>4.0.10</jakarta.jaxb-impl.version>
 
         <!-- Jakarta REST -->
         <jakarta.rest-api.version>4.0.0</jakarta.rest-api.version>
@@ -128,7 +130,7 @@
         <!-- Jakarta Persistence -->
         <jakarta.persistence-api.version>3.2.0</jakarta.persistence-api.version>
         <eclipselink.version>5.0.2</eclipselink.version>
-        <eclipselink.asm.version>9.10.0</eclipselink.asm.version>
+        <eclipselink.asm.version>9.11.0</eclipselink.asm.version>
 
         <!-- Jakarta Mail -->
         <jakarta.mail-api.version>2.1.5</jakarta.mail-api.version>
@@ -143,11 +145,11 @@
 
         <!-- Jakarta Faces -->
         <jakarta.faces-api.version>4.1.2</jakarta.faces-api.version>
-        <mojarra.version>4.1.20</mojarra.version>
+        <mojarra.version>4.1.23</mojarra.version>
 
         <!-- Jakarta WebSocket -->
         <jakarta.websocket-api.version>2.2.0</jakarta.websocket-api.version>
-        <tyrus.version>2.2.2</tyrus.version>
+        <tyrus.version>2.2.3</tyrus.version>
 
         <!-- Jakarta Concurrency -->
         <jakarta.concurrent-api.version>3.1.1</jakarta.concurrent-api.version>
@@ -161,14 +163,14 @@
         <jakarta.authorization-api.version>3.0.0</jakarta.authorization-api.version>
         <jakarta.authentication-api.version>3.1.0</jakarta.authentication-api.version>
         <soteria.version>4.0.2</soteria.version>
-        <exousia.version>3.0.1</exousia.version>
-        <epicyro.version>3.1.1</epicyro.version>
-        <nimbus.version>10.10</nimbus.version>
+        <exousia.version>3.0.2</exousia.version>
+        <epicyro.version>3.1.2</epicyro.version>
+        <nimbus.version>10.11.1</nimbus.version>
         <jcip.version>1.0.2</jcip.version>
 
         <!-- Jakarta Messaging -->
         <jakarta.messaging-api.version>3.1.0</jakarta.messaging-api.version>
-        <openmq.version>6.9.0</openmq.version>
+        <openmq.version>6.10.0</openmq.version>
 
         <!-- Jakarta Data / NoSQL -->
         <jakarta.data-api.version>1.0.2</jakarta.data-api.version>
@@ -194,13 +196,13 @@
         <jakarta.jsonp-api.version>2.1.3</jakarta.jsonp-api.version>
         <parsson.version>1.1.9</parsson.version>
         <parsson-media.version>1.1.9</parsson-media.version>
-        <jakarta.json.bind-api.version>3.0.3</jakarta.json.bind-api.version>
-        <yasson.version>3.0.5</yasson.version>
+        <jakarta.json.bind-api.version>3.0.4</jakarta.json.bind-api.version>
+        <yasson.version>3.0.7</yasson.version>
 
         <!-- Jakarta Pages and Jakarta Standard Tag Library -->
         <jakarta.pages-api.version>4.0.0</jakarta.pages-api.version>
         <jstl-api.version>3.0.2</jstl-api.version>
-        <wasp.version>4.0.0</wasp.version>
+        <wasp.version>4.0.4</wasp.version>
 
         <!-- Jakarta MVC -->
         <jakarta.mvc-api.version>3.0.1</jakarta.mvc-api.version>
@@ -209,7 +211,7 @@
         <!-- Jakarta SOAP (XML Web Services) -->
         <xmlsec.version>4.0.4</xmlsec.version>
         <woodstox.version>7.3.0</woodstox.version>
-        <stax2-api.version>4.3.1</stax2-api.version>
+        <stax2-api.version>4.3.2</stax2-api.version>
 
         <!-- GlassFish Components -->
         <grizzly.version>5.0.4</grizzly.version>
@@ -231,26 +233,26 @@
 
         <!-- 3rd party dependencies -->
         <commons-io.version>2.22.0</commons-io.version>
-        <commons-lang3.version>3.21.0</commons-lang3.version>
+        <commons-lang3.version>3.22.0</commons-lang3.version>
         <jboss.logging.annotation.version>3.0.4.Final</jboss.logging.annotation.version>
         <jboss.logging.version>3.6.3.Final</jboss.logging.version>
         <javassist.version>3.33.0-GA</javassist.version>
-        <asm.version>9.10.1</asm.version>
-        <jsch.version>2.28.7</jsch.version>
+        <asm.version>9.11.1</asm.version>
+        <jsch.version>2.28.9</jsch.version>
         <antlr2.version>2.7.7</antlr2.version>
         <antlr2-repackaged.version>2.7.8</antlr2-repackaged.version>
         <antlr4.version>4.13.2</antlr4.version>
         <!-- Keep Ant versions in separated properties to be able to test snapshot while keeping antrun runnable -->
         <ant.version>1.10.18</ant.version>
         <ant-osgi.version>1.10.18</ant-osgi.version>
-        <jackson.version>2.22.3</jackson.version>
-        <jackson-annotations.version>2.22</jackson-annotations.version>
-        <fasterxml.classmate.version>1.7.3</fasterxml.classmate.version>
+        <jackson.version>2.23.1</jackson.version>
+        <jackson-annotations.version>2.23</jackson-annotations.version>
+        <fasterxml.classmate.version>1.8.0</fasterxml.classmate.version>
         <stax-api.version>1.0-2</stax-api.version>
-        <jettison.version>1.5.7</jettison.version>
+        <jettison.version>1.5.8</jettison.version>
         <mimepull.version>1.11.0</mimepull.version>
         <jna.version>5.19.1</jna.version>
-        <jline.version>4.4.6</jline.version>
+        <jline.version>4.7.1</jline.version>
 
         <replacer.plugin.version>1.5.3</replacer.plugin.version>
 
@@ -346,6 +348,11 @@
                 <groupId>org.hibernate.validator</groupId>
                 <artifactId>hibernate-validator-cdi</artifactId>
                 <version>${hibernate-validator.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.hibernate.accessor</groupId>
+                <artifactId>hibernate-accessor</artifactId>
+                <version>${hibernate-accessor.version}</version>
             </dependency>
 
             <!-- Jakarta Web Services -->
@@ -599,18 +606,18 @@
             <dependency>
                 <groupId>org.apache.felix</groupId>
                 <artifactId>org.apache.felix.main</artifactId>
-                <version>7.0.5</version>
+                <version>8.1.0</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.felix</groupId>
                 <artifactId>org.apache.felix.framework</artifactId>
-                <version>7.0.5</version>
+                <version>8.1.0</version>
                 <scope>provided</scope>
             </dependency>
             <dependency>
                 <groupId>org.apache.felix</groupId>
                 <artifactId>org.apache.felix.webconsole</artifactId>
-                <version>5.0.18</version>
+                <version>5.1.0</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.felix</groupId>
@@ -625,7 +632,7 @@
             <dependency>
                 <groupId>org.apache.felix</groupId>
                 <artifactId>org.apache.felix.gogo.runtime</artifactId>
-                <version>1.1.6</version>
+                <version>1.2.0</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.felix</groupId>
@@ -640,12 +647,12 @@
             <dependency>
                 <groupId>org.apache.felix</groupId>
                 <artifactId>org.apache.felix.fileinstall</artifactId>
-                <version>3.7.4</version>
+                <version>3.7.6</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.felix</groupId>
                 <artifactId>org.apache.felix.configadmin</artifactId>
-                <version>1.9.26</version>
+                <version>1.10.0</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.felix</groupId>
@@ -835,7 +842,7 @@
             <dependency>
                 <groupId>org.htmlunit</groupId>
                 <artifactId>htmlunit</artifactId>
-                <version>5.5.0</version>
+                <version>5.10.0</version>
                 <scope>test</scope>
             </dependency>
             <dependency>
@@ -1395,7 +1402,7 @@
                 <plugin>
                     <groupId>io.github.git-commit-id</groupId>
                     <artifactId>git-commit-id-maven-plugin</artifactId>
-                    <version>10.1.0</version>
+                    <version>10.1.1</version>
                     <executions>
                         <execution>
                             <id>get-the-git-infos</id>

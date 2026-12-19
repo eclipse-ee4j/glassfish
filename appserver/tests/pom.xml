@@ -36,7 +36,7 @@
 
     <properties>
         <omnifish.arquillian.version>2.2.4</omnifish.arquillian.version>
-        <jboss.arquillian.version>1.11.0.CR1</jboss.arquillian.version>
+        <jboss.arquillian.version>1.11.0.CR2</jboss.arquillian.version>
         <embedded.glassfish.maven.plugin.version>8.1</embedded.glassfish.maven.plugin.version>
 
         <glassfish.artifactId>glassfish</glassfish.artifactId>

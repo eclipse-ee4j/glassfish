@@ -57,7 +57,7 @@
             <plugins>
                 <plugin>
                     <artifactId>maven-surefire-plugin</artifactId>
-                    <version>3.6.1</version>
+                    <version>3.7.0</version>
                     <configuration>
                         <forkCount>0</forkCount>
                         <systemPropertyVariables>
@@ -69,18 +69,4 @@
             </plugins>
         </pluginManagement>
     </build>
-
-    <profiles>
-        <profile>
-            <id>oss-release</id>
-            <properties>
-                 <!-- It is recommended to hardcode the name as the plugin usually takes
-                     the last project proccessed in the reactor - that can be confusing
-                     when you list deployments on Maven Central website. -->
-                <release.projectName>GlassFish JSF Templates</release.projectName>
-                <release.autoPublish>false</release.autoPublish>
-                <release.waitUntil>published</release.waitUntil>
-            </properties>
-        </profile>
-    </profiles>
 </project>

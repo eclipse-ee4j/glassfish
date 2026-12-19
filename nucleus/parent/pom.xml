@@ -143,7 +143,7 @@
 
         <!-- Jakarta XML Binding -->
         <jakarta.xml.bind-api.version>4.1.0-M2</jakarta.xml.bind-api.version>
-        <jakarta.jaxb-impl.version>4.0.9</jakarta.jaxb-impl.version>
+        <jakarta.jaxb-impl.version>4.0.10</jakarta.jaxb-impl.version>
 
         <!-- Jakarta REST -->
         <jakarta.rest-api.version>4.0.0</jakarta.rest-api.version>
@@ -165,12 +165,12 @@
         <jakarta.annotation-api.version>3.0.0</jakarta.annotation-api.version>
 
         <!-- Jakarta Faces -->
-        <jakarta.faces-api.version>5.0.0-M14</jakarta.faces-api.version>
-        <mojarra.version>5.0.0-M14</mojarra.version>
+        <jakarta.faces-api.version>5.0.0-M15</jakarta.faces-api.version>
+        <mojarra.version>5.0.0-M15</mojarra.version>
 
         <!-- Jakarta WebSocket -->
         <jakarta.websocket-api.version>2.3.0-M2</jakarta.websocket-api.version>
-        <tyrus.version>2.3.0-M1</tyrus.version>
+        <tyrus.version>2.3.0-M2</tyrus.version>
 
         <!-- Jakarta Concurrency -->
         <jakarta.concurrency-api.version>3.2.0-M3</jakarta.concurrency-api.version>
@@ -186,7 +186,7 @@
         <soteria.version>5.0.0-M3</soteria.version>
         <exousia.version>4.0.0-M2</exousia.version>
         <epicyro.version>3.1.2</epicyro.version>
-        <nimbus.version>10.11</nimbus.version>
+        <nimbus.version>10.11.1</nimbus.version>
         <jcip.version>1.0.2</jcip.version>
 
         <!-- Jakarta Messaging -->
@@ -198,7 +198,7 @@
         <jakarta.data.spec.version>1.1</jakarta.data.spec.version>
         <jakarta.nosql-api.version>1.1.0-M4</jakarta.nosql-api.version>
         <jakarta.nosql.spec.version>1.1.0</jakarta.nosql.spec.version>
-        <jnosql.version>2.0.0-M1</jnosql.version>
+        <jnosql.version>2.0.0-M2</jnosql.version>
 
         <!-- Jakarta Transactions -->
         <jakarta.transaction-api.version>2.0.1</jakarta.transaction-api.version>
@@ -235,7 +235,7 @@
         <stax2-api.version>4.3.2</stax2-api.version>
 
         <!-- GlassFish Components -->
-        <grizzly.version>5.0.3</grizzly.version>
+        <grizzly.version>5.0.4</grizzly.version>
         <grizzly.npn.version>2.0.1</grizzly.npn.version>
         <glassfish-management-api.version>3.3.0</glassfish-management-api.version>
 
@@ -271,7 +271,7 @@
         <!-- Since Jackson 2.20, jackson-annotations uses minor-only versions.
             Jackson 2.22.x uses jackson-annotations 2.22.
             See FasterXML jackson-bom for the official version alignment. -->
-        <jackson.version>2.23.0</jackson.version>
+        <jackson.version>2.23.1</jackson.version>
         <jackson-annotations.version>2.23</jackson-annotations.version>
         <fasterxml.classmate.version>1.8.0</fasterxml.classmate.version>
         <stax-api.version>1.0-2</stax-api.version>
@@ -290,8 +290,8 @@
         <shrinkwrap.version>3.3.7</shrinkwrap.version>
         <testcontainers.version>2.0.5</testcontainers.version>
 
-        <surefire.version>3.6.1</surefire.version>
-        <junit5-surefire-tree-reporter.version>2.2.0</junit5-surefire-tree-reporter.version>
+        <surefire.version>3.7.0</surefire.version>
+        <junit5-surefire-tree-reporter.version>2.2.1</junit5-surefire-tree-reporter.version>
 
         <file.executable.suffix></file.executable.suffix>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -645,12 +645,12 @@
             <dependency>
                 <groupId>org.apache.felix</groupId>
                 <artifactId>org.apache.felix.main</artifactId>
-                <version>8.0.0</version>
+                <version>8.1.0</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.felix</groupId>
                 <artifactId>org.apache.felix.framework</artifactId>
-                <version>8.0.0</version>
+                <version>8.1.0</version>
                 <scope>provided</scope>
             </dependency>
             <dependency>
@@ -881,7 +881,7 @@
             <dependency>
                 <groupId>org.htmlunit</groupId>
                 <artifactId>htmlunit</artifactId>
-                <version>5.9.0</version>
+                <version>5.10.0</version>
                 <scope>test</scope>
             </dependency>
             <dependency>
@@ -1442,7 +1442,7 @@
                 <plugin>
                     <groupId>io.github.git-commit-id</groupId>
                     <artifactId>git-commit-id-maven-plugin</artifactId>
-                    <version>10.0.2</version>
+                    <version>10.1.1</version>
                     <executions>
                         <execution>
                             <id>get-the-git-infos</id>
@@ -1488,9 +1488,25 @@
                                     <rules>
                                         <rule>
                                             <ignoreVersions>
+<!--                                                <ignoreVersion>-->
+<!--                                                    <type>regex</type>-->
+<!--                                                    <version>.*-M.*</version>-->
+<!--                                                </ignoreVersion>-->
+                                                <ignoreVersion>
+                                                    <type>regex</type>
+                                                    <version>.*-beta-.*</version>
+                                                </ignoreVersion>
                                                 <!-- Should work but, of course, does not -->
                                                 <ignoreVersion>
                                                     <version>8.0.0-DONTPUBLISH</version>
+                                                </ignoreVersion>
+<!--                                                <ignoreVersion>-->
+<!--                                                    <type>regex</type>-->
+<!--                                                    <version>.*-RC.*</version>-->
+<!--                                                </ignoreVersion>-->
+                                                <ignoreVersion>
+                                                    <type>regex</type>
+                                                    <version>.*payara.*</version>
                                                 </ignoreVersion>
                                             </ignoreVersions>
                                         </rule>

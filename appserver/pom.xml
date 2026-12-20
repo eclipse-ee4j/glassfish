@@ -74,8 +74,8 @@
         <glassfish.version>${project.version}</glassfish.version>
 
         <!-- MicroProfile Config -->
-        <microprofile.config-api.version>3.1.2</microprofile.config-api.version>
-        <helidon-config.version>4.5.5</helidon-config.version>
+        <microprofile.config-api.version>3.1.3</microprofile.config-api.version>
+        <helidon-config.version>4.5.8</helidon-config.version>
 
         <!-- MicroProfile Health -->
         <!-- WARN: Requires patching of the manifest! -->
@@ -83,7 +83,7 @@
         <microprofile.health-api.version>4.0.2</microprofile.health-api.version>
 
         <!-- MicroProfile JWT / JWT Authentication Mechanism for Jakarta Security -->
-        <microprofile-jwt-auth-api.version>2.2</microprofile-jwt-auth-api.version>
+        <microprofile-jwt-auth-api.version>2.2.1</microprofile-jwt-auth-api.version>
         <omnifaces-jwt-auth.version>3.0.1</omnifaces-jwt-auth.version>
 
         <!-- MicroProfile REST Client -->
@@ -434,7 +434,7 @@
             <dependency>
                 <groupId>commons-codec</groupId>
                 <artifactId>commons-codec</artifactId>
-                <version>1.22.1</version>
+                <version>1.23.0</version>
                 <scope>provided</scope>
             </dependency>
             <dependency>
@@ -701,7 +701,7 @@
                         <dependency>
                             <groupId>org.codehaus.plexus</groupId>
                             <artifactId>plexus-utils</artifactId>
-                            <version>4.1.0</version>
+                            <version>4.3.0</version>
                         </dependency>
                     </dependencies>
                 </plugin>

@@ -95,26 +95,26 @@
             <groupId>org.testcontainers</groupId>
             <artifactId>mongodb</artifactId>
             <!-- Ensure it matches testcontainers version or let bom resolve if any -->
-            <version>1.20.1</version>
+            <version>1.21.4</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <!-- Required by the NoSQL TCK test classes at runtime in GlassFish -->
             <groupId>org.assertj</groupId>
             <artifactId>assertj-core</artifactId>
-            <version>3.27.2</version>
+            <version>3.27.7</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>net.datafaker</groupId>
             <artifactId>datafaker</artifactId>
-            <version>2.4.2</version>
+            <version>2.7.0</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.awaitility</groupId>
             <artifactId>awaitility</artifactId>
-            <version>4.2.2</version>
+            <version>4.4.1</version>
             <scope>test</scope>
         </dependency>
         <dependency>

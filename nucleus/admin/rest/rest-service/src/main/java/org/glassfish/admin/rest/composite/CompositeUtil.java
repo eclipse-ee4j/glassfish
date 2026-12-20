@@ -71,6 +71,8 @@ import org.glassfish.admin.rest.utils.xml.RestActionReporter;
 import org.glassfish.api.ActionReport.ExitCode;
 import org.glassfish.api.admin.ParameterMap;
 import org.glassfish.internal.api.Globals;
+import org.hibernate.accessor.AccessorFactory;
+import org.hibernate.validator.HibernateValidator;
 import org.jvnet.hk2.config.Attribute;
 import org.jvnet.hk2.config.MessageInterpolatorImpl;
 import org.objectweb.asm.AnnotationVisitor;
@@ -120,8 +122,6 @@ public class CompositeUtil {
      *
      * @param modelIface The base interface for the desired data model
      * @return An instance of a concrete class implementing the requested interfaces
-     * @throws Exception @RestModelExtension, and must be compiled with rest-annotation-processor library on the compile
-     * classpath for metadata generation.
      */
     public synchronized <T> T getModel(Class<T> modelIface) {
         String className = modelIface.getName() + "Impl";
@@ -742,7 +742,12 @@ public class CompositeUtil {
         ClassLoader existingClassLoader = Thread.currentThread().getContextClassLoader();
         try {
             Thread.currentThread().setContextClassLoader(Validation.class.getClassLoader());
-            ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
+            // Models are defined in OSGi bundles that don't import the org.hibernate.accessor packages needed
+            // by the hidden classes the default accessor factory generates on JDK 24+, so use reflection instead.
+            ValidatorFactory validatorFactory = Validation.byProvider(HibernateValidator.class)
+                .configure()
+                .accessorFactory(AccessorFactory.reflection(MethodHandles.lookup()))
+                .buildValidatorFactory();
             ValidatorContext validatorContext = validatorFactory.usingContext();
             validatorContext.messageInterpolator(new MessageInterpolatorImpl());
             beanValidator = validatorContext.getValidator();

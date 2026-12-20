@@ -51,7 +51,12 @@
                 <version>4.13.2</version>
                 <scope>test</scope>
             </dependency>
-            <!-- See https://github.com/jakartaee/faces/pull/2279#pullrequestreview-5904516724 -->
+            <!--
+            See
+            https://github.com/jakartaee/faces/pull/2279#pullrequestreview-5904516724
+            https://github.com/jakartaee/faces/pull/2280
+            - We need a new TCK release to update htmlunit behind this version.
+            -->
             <dependency>
                 <groupId>org.htmlunit</groupId>
                 <artifactId>htmlunit</artifactId>

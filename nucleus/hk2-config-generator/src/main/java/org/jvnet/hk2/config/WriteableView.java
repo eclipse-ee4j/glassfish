@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022, 2024 Contributors to the Eclipse Foundation.
+ * Copyright (c) 2022, 2026 Contributors to the Eclipse Foundation.
  * Copyright (c) 2007, 2020 Oracle and/or its affiliates. All rights reserved.
  *
  * This program and the accompanying materials are made available under the
@@ -24,8 +24,6 @@ import jakarta.validation.Path;
 import jakarta.validation.TraversableResolver;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
-import jakarta.validation.ValidatorContext;
-import jakarta.validation.ValidatorFactory;
 import jakarta.validation.metadata.ConstraintDescriptor;
 
 import java.beans.PropertyChangeEvent;
@@ -53,6 +51,9 @@ import java.util.StringTokenizer;
 import org.hibernate.validator.HibernateValidator;
 import org.jvnet.hk2.config.ConfigModel.AttributeLeaf;
 import org.jvnet.hk2.config.ConfigModel.Property;
+
+import static java.lang.invoke.MethodHandles.lookup;
+import static org.hibernate.accessor.AccessorFactory.reflection;
 
 /**
  * A WriteableView is a view of a ConfigBean object that allow access to the
@@ -85,10 +86,19 @@ public class WriteableView implements InvocationHandler, Transactor, ConfigView 
 
         try {
             Thread.currentThread().setContextClassLoader(HibernateValidator.class.getClassLoader());
-            ValidatorFactory validatorFactory = Validation.buildDefaultValidatorFactory();
-            ValidatorContext validatorContext = validatorFactory.usingContext();
-            validatorContext.messageInterpolator(new MessageInterpolatorImpl());
-            beanValidator = validatorContext.traversableResolver(TRAVERSABLE_RESOLVER).getValidator();
+            // On JDK 24+ the default Hibernate Validator accessor factory generates hidden classes inside the
+            // package of the validated class. Config beans live in OSGi bundles that don't import the
+            // org.hibernate.accessor packages those classes need, so use reflection-based access instead.
+            beanValidator =
+                Validation.byProvider(HibernateValidator.class)
+                          .configure()
+                          .accessorFactory(reflection(lookup()))
+                          .buildValidatorFactory()
+                          .usingContext()
+                          .messageInterpolator(new MessageInterpolatorImpl())
+                          .traversableResolver(TRAVERSABLE_RESOLVER)
+                          .getValidator();
+
         } finally {
             Thread.currentThread().setContextClassLoader(cl);
         }
@@ -327,7 +337,7 @@ public class WriteableView implements InvocationHandler, Transactor, ConfigView 
         throw new ConstraintViolationException(sb.toString(), violations);
     }
 
-    /** remove @ or <> eg "@foo" => "foo" or "<foo>" => "foo" */
+    /** remove @ or &lt;> eg "@foo" => "foo" or "&lt;foo&gt;" => "foo" */
     public static String stripMarkers(final String s) {
         if (s.startsWith("@")) {
             return s.substring(1);
@@ -669,8 +679,8 @@ public class WriteableView implements InvocationHandler, Transactor, ConfigView 
 
         /**
          * Returns the number of elements in this collection.  If the collection
-         * contains more than <tt>Integer.MAX_VALUE</tt> elements, returns
-         * <tt>Integer.MAX_VALUE</tt>.
+         * contains more than <code>Integer.MAX_VALUE</code> elements, returns
+         * <code>Integer.MAX_VALUE</code>.
          *
          * @return the number of elements in this collection.
          */
@@ -685,7 +695,7 @@ public class WriteableView implements InvocationHandler, Transactor, ConfigView 
          * @param index index of element to return.
          * @return the element at the specified position in this list.
          * @throws IndexOutOfBoundsException if the given index is out of range
-         *                                   (<tt>index &lt; 0 || index &gt;= size()</tt>).
+         *                                   (<code>index &lt; 0 || index &gt;= size()</code>).
          */
         @Override
         public Object get(int index) {

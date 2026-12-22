@@ -189,15 +189,16 @@ public class AppclientCommandArguments {
     }
 
     private String chooseConfigFilePath() {
-        boolean isConfig = logger.isLoggable(Level.INFO);
+        // CONFIG has no System.Logger equivalent; DEBUG keeps these messages suppressed at the default INFO level.
+        boolean isDebug = logger.isLoggable(Level.DEBUG);
         String pathToUse = null;
         if ((pathToUse = getXML()) != null) {
-            if (isConfig) {
-                logger.log(Level.INFO, "Choosing app client container config from -xml option: {0}", pathToUse);
+            if (isDebug) {
+                logger.log(Level.DEBUG, "Choosing app client container config from -xml option: {0}", pathToUse);
             }
         } else if ((pathToUse = getConfigXML()) != null) {
-            if (isConfig) {
-                logger.log(Level.INFO, "Choosing app client container config from -configxml option: {0}", pathToUse);
+            if (isDebug) {
+                logger.log(Level.DEBUG, "Choosing app client container config from -configxml option: {0}", pathToUse);
             }
         }
 
@@ -213,8 +214,8 @@ public class AppclientCommandArguments {
     }
 
     private void processAppclientArgs(final List<String> commandArgs) throws UserError {
-        boolean isConfig = logger.isLoggable(Level.INFO);
-        StringBuilder sb = (isConfig ? new StringBuilder("Arguments from appclient command:") : null);
+        boolean isDebug = logger.isLoggable(Level.DEBUG);
+        StringBuilder sb = (isDebug ? new StringBuilder("Arguments from appclient command:") : null);
 
         for (int slot = 0; slot < commandArgs.size(); slot++) {
             String arg = commandArgs.get(slot);
@@ -233,11 +234,11 @@ public class AppclientCommandArguments {
                         if (arg.equals(PASSWORD)) {
                             password = value.toCharArray();
                             isPasswordOptionUsed = true;
-                            if (isConfig) {
+                            if (isDebug) {
                                 sb.append(LINE_SEP).append("  ").append(arg).append("=???");
                             }
                         } else {
-                            if (isConfig) {
+                            if (isDebug) {
                                 sb.append(LINE_SEP).append("  ").append(arg).append("=").append(value);
                             }
                         }
@@ -250,7 +251,7 @@ public class AppclientCommandArguments {
                     }
                 } else if (unvaluedArgs.containsKey(arg)) {
                     unvaluedArgs.get(arg).set(Boolean.TRUE);
-                    if (isConfig) {
+                    if (isDebug) {
                         sb.append(LINE_SEP).append("  ").append(arg);
                     }
                 } else {
@@ -261,8 +262,8 @@ public class AppclientCommandArguments {
             }
         }
 
-        if (isConfig) {
-            logger.log(Level.INFO, sb.toString());
+        if (isDebug) {
+            logger.log(Level.DEBUG, sb.toString());
         }
 
         validateOptions();

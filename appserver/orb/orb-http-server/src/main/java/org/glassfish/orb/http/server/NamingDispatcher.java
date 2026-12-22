@@ -115,7 +115,11 @@ public final class NamingDispatcher {
             // cannot initialise throws ExceptionInInitializerError, which is
             // not a RuntimeException, and letting that escape takes the
             // connection down instead of answering.
-            fail(exchange, Protocol.SC_EXCEPTION, operationLabel(request) + " failed: " + e);
+            // The cause is the server's business: its text can name internals,
+            // so the caller is told which operation failed and nothing else.
+            System.getLogger(NamingDispatcher.class.getName()).log(System.Logger.Level.DEBUG,
+                    operationLabel(request) + " failed", e);
+            fail(exchange, Protocol.SC_EXCEPTION, operationLabel(request) + " failed");
         } finally {
             security.clear(securityToken);
         }

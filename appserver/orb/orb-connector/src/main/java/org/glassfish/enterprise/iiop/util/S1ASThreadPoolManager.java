@@ -22,19 +22,18 @@ import com.sun.corba.ee.spi.threadpool.ThreadPool;
 import com.sun.corba.ee.spi.threadpool.ThreadPoolChooser;
 import com.sun.corba.ee.spi.threadpool.ThreadPoolFactory;
 import com.sun.corba.ee.spi.threadpool.ThreadPoolManager;
-import com.sun.logging.LogDomains;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import org.glassfish.internal.api.Globals;
 
 public class S1ASThreadPoolManager implements ThreadPoolManager {
 
-    private static final Logger LOG = LogDomains.getLogger(S1ASThreadPoolManager.class, LogDomains.CORBA_LOGGER, false);
+    private static final Logger LOG = System.getLogger(S1ASThreadPoolManager.class.getName());
 
     private static final int DEFAULT_MIN_THREAD_COUNT = 10;
     private static final int DEFAULT_MAX_THREAD_COUNT = 200;
@@ -66,7 +65,7 @@ public class S1ASThreadPoolManager implements ThreadPoolManager {
             }
             defaultID = indexToIdTable.get(Integer.valueOf(0));
         } catch (NullPointerException npe) {
-            LOG.log(Level.FINE, "Server Context is NULL. Ignoring and proceeding.");
+            LOG.log(Level.DEBUG, "Server Context is NULL. Ignoring and proceeding.");
         }
 
 

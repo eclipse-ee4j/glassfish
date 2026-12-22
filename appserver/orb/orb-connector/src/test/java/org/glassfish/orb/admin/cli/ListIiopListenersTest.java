@@ -19,7 +19,6 @@ package org.glassfish.orb.admin.cli;
 
 import com.sun.enterprise.util.net.NetUtils;
 import com.sun.enterprise.v3.common.PropsFileActionReporter;
-import com.sun.logging.LogDomains;
 
 import jakarta.inject.Inject;
 
@@ -71,7 +70,7 @@ public class ListIiopListenersTest {
     public void setUp() {
         parameters = new ParameterMap();
         context = new AdminCommandContextImpl(
-                LogDomains.getLogger(ListIiopListenersTest.class, LogDomains.ADMIN_LOGGER),
+                Logger.getLogger(ListIiopListenersTest.class.getName()),
                 new PropsFileActionReporter());
         List<IiopListener> listenerList = iiopService.getIiopListener();
         origNum = listenerList.size();

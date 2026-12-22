@@ -24,10 +24,11 @@ import com.sun.enterprise.deployment.ApplicationClientDescriptor;
 import com.sun.enterprise.deployment.archivist.AppClientArchivist;
 import com.sun.enterprise.deployment.deploy.shared.MultiReadableArchive;
 import com.sun.enterprise.module.bootstrap.BootException;
-import com.sun.logging.LogDomains;
 
 import java.io.File;
 import java.io.IOException;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URLClassLoader;
@@ -37,8 +38,6 @@ import java.util.List;
 import java.util.jar.Attributes;
 import java.util.jar.Attributes.Name;
 import java.util.jar.Manifest;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import javax.xml.stream.XMLStreamException;
 
@@ -71,7 +70,7 @@ public class FacadeLaunchable implements Launchable {
     public static final Attributes.Name GLASSFISH_APP_NAME = new Attributes.Name("GlassFish-App-Name");
 
     private static final ArchiveFactory archiveFactory = ACCModulesManager.getService(ArchiveFactory.class);
-    private static final Logger logger = LogDomains.getLogger(FacadeLaunchable.class, LogDomains.ACC_LOGGER);
+    private static final Logger logger = System.getLogger(FacadeLaunchable.class.getName());
 
     private static final boolean isJWSLaunch = Boolean.getBoolean("appclient.is.jws");
 
@@ -194,7 +193,7 @@ public class FacadeLaunchable implements Launchable {
         Manifest mf = facadeRA.getManifest();
         if (mf == null) {
             throw new UserError(MessageFormat.format(
-                    logger.getResourceBundle().getString("appclient.noMFInFacade"),
+                    "ACC007: The app client {0,choice,0#file|1#directory} {1} does not contain a manifest; the app client container cannot process it.  Embedded programs should pass URIs with scheme \"jar:\" for JAR files and scheme \"file:\" for directories.",
                     facadeRA instanceof FileArchive ? 1 : 0,
                     new File(facadeRA.getURI().getPath()).getAbsolutePath()));
         }
@@ -308,7 +307,7 @@ public class FacadeLaunchable implements Launchable {
          */
         if (archiveURIs.length == 0) {
             final String msg = MessageFormat.format(
-                    logger.getResourceBundle().getString("appclient.noClientsInGroup"),
+                    "ACC004: No app clients are listed in the app client group {0}",
                     groupFacadeURI);
             throw new UserError(msg);
         }
@@ -326,21 +325,21 @@ public class FacadeLaunchable implements Launchable {
             Manifest facadeMF = clientFacadeRA.getManifest();
             if (facadeMF == null) {
                 throw new UserError(MessageFormat.format(
-                        logger.getResourceBundle().getString("appclient.noMFInFacade"),
+                        "ACC007: The app client {0,choice,0#file|1#directory} {1} does not contain a manifest; the app client container cannot process it.  Embedded programs should pass URIs with scheme \"jar:\" for JAR files and scheme \"file:\" for directories.",
                         clientFacadeRA instanceof FileArchive ? 1 : 0,
                         new File(clientFacadeRA.getURI().getPath()).getAbsolutePath()));
             }
             Attributes facadeMainAttrs = facadeMF.getMainAttributes();
             if (facadeMainAttrs == null) {
                 throw new UserError(MessageFormat.format(
-                        logger.getResourceBundle().getString("appclient.MFMissingEntry"),
+                        "ACC008: The manifest in the app client facade {0} does not contain the expected entry for {1} or it is invalid; the app client container cannot process it.",
                         new File(clientFacadeRA.getURI().getPath()).getAbsolutePath(),
                         GLASSFISH_APPCLIENT));
             }
             final String gfAppClient = facadeMainAttrs.getValue(GLASSFISH_APPCLIENT);
             if (gfAppClient == null || gfAppClient.length() == 0) {
                 throw new UserError(MessageFormat.format(
-                        logger.getResourceBundle().getString("appclient.MFMissingEntry"),
+                        "ACC008: The manifest in the app client facade {0} does not contain the expected entry for {1} or it is invalid; the app client container cannot process it.",
                         new File(clientFacadeRA.getURI().getPath()).getAbsolutePath(),
                         GLASSFISH_APPCLIENT));
             }
@@ -348,7 +347,7 @@ public class FacadeLaunchable implements Launchable {
             ReadableArchive clientRA = af.openArchive(clientURI);
             if ( ! clientRA.exists()) {
                 throw new UserError(MessageFormat.format(
-                        logger.getResourceBundle().getString("appclient.missingClient"),
+                        "ACC011: The expected client file {0} is missing.  The deployment of the application or retrieval of the app client might have failed.",
                         new File(clientRA.getURI().getSchemeSpecificPart()).getAbsolutePath()));
             }
             AppClientArchivist facadeClientArchivist = getArchivist(habitat);
@@ -360,21 +359,21 @@ public class FacadeLaunchable implements Launchable {
             final Manifest clientMF = clientRA.getManifest();
             if (clientMF == null) {
                 throw new UserError(MessageFormat.format(
-                        logger.getResourceBundle().getString("appclient.noMFInFacade"),
+                        "ACC007: The app client {0,choice,0#file|1#directory} {1} does not contain a manifest; the app client container cannot process it.  Embedded programs should pass URIs with scheme \"jar:\" for JAR files and scheme \"file:\" for directories.",
                         clientRA instanceof FileArchive ? 1 : 0,
                         new File(clientRA.getURI().getSchemeSpecificPart()).getAbsolutePath()));
             }
             Attributes mainAttrs = clientMF.getMainAttributes();
             if (mainAttrs == null) {
                 throw new UserError(MessageFormat.format(
-                        logger.getResourceBundle().getString("appclient.MFMissingEntry"),
+                        "ACC008: The manifest in the app client facade {0} does not contain the expected entry for {1} or it is invalid; the app client container cannot process it.",
                         new File(clientFacadeRA.getURI().getPath()).getAbsolutePath(),
                         Attributes.Name.MAIN_CLASS.toString()));
             }
             final String clientMainClassName = mainAttrs.getValue(Attributes.Name.MAIN_CLASS);
             if (clientMainClassName == null || clientMainClassName.length()== 0) {
                 throw new UserError(MessageFormat.format(
-                        logger.getResourceBundle().getString("appclient.MFMissingEntry"),
+                        "ACC008: The manifest in the app client facade {0} does not contain the expected entry for {1} or it is invalid; the app client container cannot process it.",
                         new File(clientFacadeRA.getURI().getPath()).getAbsolutePath(),
                         Attributes.Name.MAIN_CLASS.toString()));
             }
@@ -411,14 +410,9 @@ public class FacadeLaunchable implements Launchable {
                  * Main-Class setting for this client archive then inform the user.
                  */
                 if ( ! clientMainClassName.equals(callerSpecifiedMainClassName)) {
-                    logger.log(Level.INFO, MessageFormat.format(
-                            logger.getResourceBundle().getString("appclient.foundMainClassDiffFromManifest"),
-                            new Object[] {
-                                    groupFacadeURI,
-                                    moduleID,
-                                    callerSpecifiedMainClassName,
-                                    clientMainClassName,
-                            }));
+                    logger.log(Level.INFO,
+                            "ACC014: Launching client {1} with main class {2} in {0} although the client manifest specifies the Main-Class as {3}",
+                            groupFacadeURI, moduleID, callerSpecifiedMainClassName, clientMainClassName);
                 }
             } else if (Launchable.LaunchableUtil.matchesName(
                             moduleID, groupFacadeURI, facadeClientDescriptor, callerSpecifiedAppClientName)) {
@@ -452,12 +446,10 @@ public class FacadeLaunchable implements Launchable {
                         ! Launchable.LaunchableUtil.matchesName(moduleID,
                             groupFacadeURI, facadeClientDescriptor, callerSpecifiedAppClientName))) {
 
-                    logger.log(Level.WARNING, MessageFormat.format(
-                            logger.getResourceBundle().getString("appclient.singleNestedClientNoMatch"),
-                            new Object[]{groupFacadeURI, knownClientNames.toString(),
-                                         knownMainClasses.toString(),
-                                         callerSpecifiedMainClassName,
-                                         callerSpecifiedAppClientName}));
+                    logger.log(Level.WARNING,
+                            "ACC001: Using the only client {1} with main class {2} in {0} even though it does not match the specified main class name {3} or client name {4}",
+                            groupFacadeURI, knownClientNames.toString(), knownMainClasses.toString(),
+                            callerSpecifiedMainClassName, callerSpecifiedAppClientName);
                 }
             }
             if (facade != null) {
@@ -474,10 +466,10 @@ public class FacadeLaunchable implements Launchable {
          */
         String msg;
         if (callerSpecifiedAppClientName == null && callerSpecifiedMainClassName == null) {
-            final String format = logger.getResourceBundle().getString("appclient.multClientsNoChoice");
+            final String format = "ACC002: The application contains multiple app clients; please choose one using -mainclass {0} or -name {1}";
             msg = MessageFormat.format(format, knownMainClasses.toString(), knownClientNames.toString());
         } else {
-            final String format = logger.getResourceBundle().getString("appclient.noMatchingClientInGroup");
+            final String format = "ACC003: No app client in the app client group {0} matches the main class name \"{1}\" or the app client name \"{2}\";\nPlease choose one using -mainclass {3} or -name {4}";
             msg = MessageFormat.format(format, groupFacadeURI, callerSpecifiedMainClassName,
                 callerSpecifiedAppClientName, knownMainClasses.toString(), knownClientNames.toString());
         }

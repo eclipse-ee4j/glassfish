@@ -20,7 +20,6 @@ package com.sun.enterprise.container.common.impl.util;
 import com.sun.enterprise.container.common.spi.util.GlassFishInputStreamHandler;
 import com.sun.enterprise.container.common.spi.util.GlassFishOutputStreamHandler;
 import com.sun.enterprise.container.common.spi.util.JavaEEIOUtils;
-import com.sun.logging.LogDomains;
 
 import jakarta.inject.Inject;
 
@@ -32,14 +31,14 @@ import java.io.NotSerializableException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.OutputStream;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.Collection;
 import java.util.HashSet;
-import java.util.logging.Logger;
 
 import org.glassfish.hk2.api.ServiceLocator;
 import org.jvnet.hk2.annotations.Service;
 
-import static java.util.logging.Level.FINEST;
 
 /**
  * A contract that defines a set of methods to serialize / deserialze Java EE
@@ -54,7 +53,7 @@ import static java.util.logging.Level.FINEST;
 @Service
 public class JavaEEIOUtilsImpl implements JavaEEIOUtils {
 
-    private static final Logger LOG = LogDomains.getLogger(JavaEEIOUtilsImpl.class, LogDomains.JNDI_LOGGER, false);
+    private static final Logger LOG = System.getLogger(JavaEEIOUtilsImpl.class.getName());
 
     private final Collection<GlassFishOutputStreamHandler> outputHandlers = new HashSet<>();
     private final Collection<GlassFishInputStreamHandler> inputHandlers = new HashSet<>();
@@ -77,8 +76,8 @@ public class JavaEEIOUtilsImpl implements JavaEEIOUtils {
 
     @Override
     public byte[] serializeObject(Object obj, boolean replaceObject) throws IOException {
-        if (LOG.isLoggable(FINEST)) {
-            LOG.log(FINEST, "serializeObject(object={0}, replaceObject={1})", new Object[] {obj, replaceObject});
+        if (LOG.isLoggable(Level.TRACE)) {
+            LOG.log(Level.TRACE, "serializeObject(object={0}, replaceObject={1})", obj, replaceObject);
         }
         try (ByteArrayOutputStream bos = new ByteArrayOutputStream();
             ObjectOutputStream oos = createObjectOutputStream(bos, replaceObject)) {
@@ -95,8 +94,8 @@ public class JavaEEIOUtilsImpl implements JavaEEIOUtils {
 
     @Override
     public Object deserializeObject(byte[] data, boolean resolveObject, ClassLoader appClassLoader) throws Exception {
-        if (LOG.isLoggable(FINEST)) {
-            LOG.log(FINEST, "deserializeObject(data, resolveObject={0}, appClassLoader)", resolveObject);
+        if (LOG.isLoggable(Level.TRACE)) {
+            LOG.log(Level.TRACE, "deserializeObject(data, resolveObject={0}, appClassLoader)", resolveObject);
         }
         try (ByteArrayInputStream bis = new ByteArrayInputStream(data);
             ObjectInputStream ois = createObjectInputStream(bis, resolveObject, appClassLoader)) {

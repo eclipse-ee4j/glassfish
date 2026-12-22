@@ -22,15 +22,14 @@ import com.sun.enterprise.config.serverbeans.Resource;
 import com.sun.enterprise.config.serverbeans.Resources;
 import com.sun.enterprise.deployment.MailConfiguration;
 import com.sun.enterprise.repository.ResourceProperty;
-import com.sun.logging.LogDomains;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import jakarta.mail.Session;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.List;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import javax.naming.Reference;
 
@@ -65,7 +64,7 @@ import org.jvnet.hk2.config.types.Property;
 @ResourceDeployerInfo(MailResource.class)
 public class MailResourceDeployer extends GlobalResourceDeployer implements ResourceDeployer<MailResource> {
 
-    private static final Logger LOG = LogDomains.getLogger(MailResourceDeployer.class, LogDomains.RSR_LOGGER);
+    private static final Logger LOG = System.getLogger(MailResourceDeployer.class.getName());
 
     @Inject
     private ResourceNamingService namingService;
@@ -152,8 +151,8 @@ public class MailResourceDeployer extends GlobalResourceDeployer implements Reso
             // Publish the object
             namingService.publishObject(resourceInfo, ref, true);
         } catch (Exception ex) {
-            LOG.log(Level.SEVERE, "mailrsrc.create_obj_error", resourceInfo);
-            LOG.log(Level.SEVERE, "mailrsrc.create_obj_error_excp", ex);
+            LOG.log(Level.ERROR, "Error creating mail resource object: {0}", resourceInfo);
+            LOG.log(Level.ERROR, "Error creating mail resource object", ex);
         }
     }
 

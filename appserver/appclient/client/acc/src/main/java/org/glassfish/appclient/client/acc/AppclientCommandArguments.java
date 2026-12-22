@@ -18,13 +18,14 @@ package org.glassfish.appclient.client.acc;
 
 import com.sun.enterprise.util.LocalStringManager;
 import com.sun.enterprise.util.LocalStringManagerImpl;
-import com.sun.logging.LogDomains;
 
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -32,8 +33,6 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import org.glassfish.embeddable.client.UserError;
 
@@ -49,9 +48,8 @@ import org.glassfish.embeddable.client.UserError;
  */
 public class AppclientCommandArguments {
 
-    private final static Logger logger = Logger.getLogger(AppclientCommandArguments.class.getName());
+    private static final Logger logger = System.getLogger(AppclientCommandArguments.class.getName());
     private final static String LINE_SEP = System.getProperty("line.separator");
-    private final static Logger accLogger = LogDomains.getLogger(AppclientCommandArguments.class, LogDomains.ACC_LOGGER);
 
     /*
      * names of appclient options.
@@ -191,15 +189,15 @@ public class AppclientCommandArguments {
     }
 
     private String chooseConfigFilePath() {
-        boolean isConfig = logger.isLoggable(Level.CONFIG);
+        boolean isConfig = logger.isLoggable(Level.INFO);
         String pathToUse = null;
         if ((pathToUse = getXML()) != null) {
             if (isConfig) {
-                logger.log(Level.CONFIG, "Choosing app client container config from -xml option: {0}", pathToUse);
+                logger.log(Level.INFO, "Choosing app client container config from -xml option: {0}", pathToUse);
             }
         } else if ((pathToUse = getConfigXML()) != null) {
             if (isConfig) {
-                logger.log(Level.CONFIG, "Choosing app client container config from -configxml option: {0}", pathToUse);
+                logger.log(Level.INFO, "Choosing app client container config from -configxml option: {0}", pathToUse);
             }
         }
 
@@ -215,7 +213,7 @@ public class AppclientCommandArguments {
     }
 
     private void processAppclientArgs(final List<String> commandArgs) throws UserError {
-        boolean isConfig = logger.isLoggable(Level.CONFIG);
+        boolean isConfig = logger.isLoggable(Level.INFO);
         StringBuilder sb = (isConfig ? new StringBuilder("Arguments from appclient command:") : null);
 
         for (int slot = 0; slot < commandArgs.size(); slot++) {
@@ -264,7 +262,7 @@ public class AppclientCommandArguments {
         }
 
         if (isConfig) {
-            logger.config(sb.toString());
+            logger.log(Level.INFO, sb.toString());
         }
 
         validateOptions();
@@ -329,7 +327,10 @@ public class AppclientCommandArguments {
      */
     private void warnAboutPasswordUsage() {
         if (isPasswordOptionUsed) {
-            logger.warning(accLogger.getResourceBundle().getString("appclient.password.deprecated"));
+            logger.log(Level.WARNING,
+                    "ACC013: The -password option is deprecated and will likely be removed in a future release.  "
+                    + "Please use -passwordfile or let the app client container prompt for the username and/or password "
+                    + "if they are needed to access a remote resource.");
         }
     }
 

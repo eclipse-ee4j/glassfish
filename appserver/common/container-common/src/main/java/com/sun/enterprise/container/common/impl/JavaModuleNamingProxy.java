@@ -23,12 +23,11 @@ import com.sun.enterprise.deployment.Application;
 import com.sun.enterprise.deployment.BundleDescriptor;
 import com.sun.enterprise.deployment.EjbDescriptor;
 import com.sun.enterprise.deployment.JndiNameEnvironment;
-import com.sun.logging.LogDomains;
 
 import jakarta.inject.Inject;
 
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 
 import javax.naming.InitialContext;
 import javax.naming.NamingException;
@@ -63,7 +62,7 @@ public class JavaModuleNamingProxy implements NamedNamingObjectProxy, PostConstr
     static final String JAVA_MODULE_NAME = JNDI_CTX_JAVA_MODULE + "ModuleName";
     static final String JAVA_APP_SERVICE_LOCATOR = JNDI_CTX_JAVA_APP + "hk2/ServiceLocator";
 
-    private static final Logger LOG = LogDomains.getLogger(JavaModuleNamingProxy.class, LogDomains.JNDI_LOGGER, false);
+    private static final Logger LOG = System.getLogger(JavaModuleNamingProxy.class.getName());
 
     @Inject
     private ServiceLocator habitat;
@@ -257,7 +256,7 @@ public class JavaModuleNamingProxy implements NamedNamingObjectProxy, PostConstr
                     returnValue = ic.lookup(newName);
                 }
             } catch (NamingException ne) {
-                LOG.log(Level.FINE, newName + " Unable to map " + name + " to derived name " + newName, ne);
+                LOG.log(Level.DEBUG, newName + " Unable to map " + name + " to derived name " + newName, ne);
             }
         }
         return returnValue;

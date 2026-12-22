@@ -21,12 +21,12 @@ import com.sun.enterprise.config.serverbeans.Domain;
 import com.sun.enterprise.config.serverbeans.Resource;
 import com.sun.enterprise.config.serverbeans.Resources;
 import com.sun.enterprise.v3.common.PropsFileActionReporter;
-import com.sun.logging.LogDomains;
 
 import jakarta.inject.Inject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Logger;
 
 import javax.security.auth.Subject;
 
@@ -74,7 +74,7 @@ public class ListMailResourcesTest {
         assertNotNull(cr);
         Resources resources = locator.<Domain>getService(Domain.class).getResources();
         context = new AdminCommandContextImpl(
-                LogDomains.getLogger(ListMailResourcesTest.class, LogDomains.ADMIN_LOGGER),
+                Logger.getLogger(ListMailResourcesTest.class.getName()),
                 new PropsFileActionReporter());
         for (Resource resource : resources.getResources()) {
             if (resource instanceof MailResource) {
@@ -156,7 +156,7 @@ public class ListMailResourcesTest {
         parameters = new ParameterMap();
         listCommand = locator.getService(ListMailResources.class);
         context = new AdminCommandContextImpl(
-                LogDomains.getLogger(ListMailResourcesTest.class, LogDomains.ADMIN_LOGGER),
+                Logger.getLogger(ListMailResourcesTest.class.getName()),
                 new PropsFileActionReporter());
         cr.getCommandInvocation("list-mail-resources", context.getActionReport(), adminSubject).parameters(parameters).execute(listCommand);
         list = context.getActionReport().getTopMessagePart().getChildren();

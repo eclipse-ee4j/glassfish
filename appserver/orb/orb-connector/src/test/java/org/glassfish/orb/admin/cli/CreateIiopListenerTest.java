@@ -19,7 +19,6 @@ package org.glassfish.orb.admin.cli;
 
 import com.sun.enterprise.util.net.NetUtils;
 import com.sun.enterprise.v3.common.PropsFileActionReporter;
-import com.sun.logging.LogDomains;
 
 import jakarta.inject.Inject;
 
@@ -88,7 +87,7 @@ public class CreateIiopListenerTest {
     public void setUp() {
         parameters = new ParameterMap();
         context = new AdminCommandContextImpl(
-                LogDomains.getLogger(CreateIiopListenerTest.class, LogDomains.ADMIN_LOGGER),
+                Logger.getLogger(CreateIiopListenerTest.class.getName()),
                 new PropsFileActionReporter());
         adminSubject = mockGenerator.createAsadminSubject();
     }

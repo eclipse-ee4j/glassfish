@@ -18,13 +18,12 @@
 package org.glassfish.resources.mail.naming;
 
 import com.sun.enterprise.deployment.MailConfiguration;
-import com.sun.logging.LogDomains;
 
 import java.io.PrintStream;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.Hashtable;
 import java.util.Properties;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import javax.naming.Context;
 import javax.naming.Name;
@@ -37,7 +36,7 @@ import org.glassfish.resources.mail.MailSessionAuthenticator;
 
 public class MailNamingObjectFactory implements ObjectFactory {
 
-    private static final Logger LOG = LogDomains.getLogger(MailNamingObjectFactory.class, LogDomains.JNDI_LOGGER, false);
+    private static final Logger LOG = System.getLogger(MailNamingObjectFactory.class.getName());
 
     public MailNamingObjectFactory() {
     }
@@ -47,8 +46,8 @@ public class MailNamingObjectFactory implements ObjectFactory {
     public Object getObjectInstance(Object obj, Name name, Context nameCtx, Hashtable<?, ?> environment)
         throws Exception {
         Reference ref = (Reference) obj;
-        if (LOG.isLoggable(Level.FINE)) {
-            LOG.log(Level.FINE, "MailNamingObjectFactory: " + ref + " Name:" + name);
+        if (LOG.isLoggable(Level.DEBUG)) {
+            LOG.log(Level.DEBUG, "MailNamingObjectFactory: " + ref + " Name:" + name);
         }
         MailConfiguration config = (MailConfiguration) ref.get(0).getContent();
 

@@ -19,7 +19,6 @@ package org.glassfish.persistence.jpa;
 
 import com.sun.enterprise.deployment.PersistenceUnitDescriptor;
 import com.sun.enterprise.util.i18n.StringManager;
-import com.sun.logging.LogDomains;
 
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.ValidationMode;
@@ -27,11 +26,12 @@ import jakarta.persistence.spi.PersistenceProvider;
 import jakarta.persistence.spi.PersistenceUnitInfo;
 import jakarta.persistence.spi.PersistenceUnitTransactionType;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Properties;
-import java.util.logging.Logger;
 
 import org.glassfish.api.naming.SimpleJndiName;
 import org.glassfish.main.jdke.props.SystemProperties;
@@ -41,8 +41,6 @@ import org.glassfish.persistence.jpa.schemageneration.SchemaGenerationProcessorF
 import static jakarta.persistence.ValidationMode.AUTO;
 import static jakarta.persistence.ValidationMode.CALLBACK;
 import static java.util.Collections.unmodifiableMap;
-import static java.util.logging.Level.FINE;
-import static java.util.logging.Level.INFO;
 
 /**
  * Loads emf corresponding to a PersistenceUnit. Executes java2db if required.
@@ -52,7 +50,7 @@ import static java.util.logging.Level.INFO;
  */
 public class PersistenceUnitLoader {
 
-    private static Logger logger = LogDomains.getLogger(PersistenceUnitLoader.class, LogDomains.PERSISTENCE_LOGGER);
+    private static Logger logger = System.getLogger(PersistenceUnitLoader.class.getName());
 
     private static final StringManager localStrings = StringManager.getManager(PersistenceUnitLoader.class);
 
@@ -156,10 +154,10 @@ public class PersistenceUnitLoader {
             new PersistenceUnitInfoImpl(persistenceUnitDescriptor, providerContainerContractInfo);
 
         String applicationLocation = providerContainerContractInfo.getApplicationLocation();
-        final boolean fineMsgLoggable = logger.isLoggable(FINE);
+        final boolean fineMsgLoggable = logger.isLoggable(Level.DEBUG);
         if (fineMsgLoggable) {
-            logger.fine("Loading persistence unit for application: \"" + applicationLocation + "\"pu Root is: " + persistenceUnitDescriptor.getPuRoot());
-            logger.fine("PersistenceInfo for this pud is :\n" + persistenceUnitInfo);
+            logger.log(Level.DEBUG, "Loading persistence unit for application: \"" + applicationLocation + "\"pu Root is: " + persistenceUnitDescriptor.getPuRoot());
+            logger.log(Level.DEBUG, "PersistenceInfo for this pud is :\n" + persistenceUnitInfo);
         }
 
         PersistenceProvider provider;
@@ -215,7 +213,7 @@ public class PersistenceUnitLoader {
 
         EntityManagerFactory entityManagerFactory = provider.createContainerEntityManagerFactory(persistenceUnitInfo, overRides);
 
-        logger.logp(FINE, "PersistenceUnitLoader", "loadPU", "emf = {0}", entityManagerFactory);
+        logger.log(Level.DEBUG, "emf = {0}", entityManagerFactory);
 
         providerContainerContractInfo.registerEMF(
             persistenceUnitInfo.getPersistenceUnitName(),
@@ -224,7 +222,7 @@ public class PersistenceUnitLoader {
             entityManagerFactory);
 
         if (fineMsgLoggable) {
-            logger.fine("Finished loading persistence unit for application: " +
+            logger.log(Level.DEBUG, "Finished loading persistence unit for application: " +
                     applicationLocation);
         }
 
@@ -271,10 +269,7 @@ public class PersistenceUnitLoader {
          * #1204 as well.
          */
         if (PersistenceUnitTransactionType.valueOf(transactionType) != PersistenceUnitTransactionType.JTA) {
-            logger.logp(FINE,
-                "PersistenceUnitInfoImpl",
-                 "_getJtaDataSource",
-                 "This PU is configured as non-jta, so jta-data-source is null");
+            logger.log(Level.DEBUG, "This PU is configured as non-jta, so jta-data-source is null");
             return null; // this is a non-jta-data-source
         }
 
@@ -289,9 +284,7 @@ public class PersistenceUnitLoader {
             throw new RuntimeException(msg);
         }
 
-        logger.logp(FINE, "PersistenceUnitLoaderImpl",
-                "_getJtaDataSource",
-                "JTADSName = {0}",
+        logger.log(Level.DEBUG, "JTADSName = {0}",
                 dataSourceName);
 
         return dataSourceName;
@@ -316,8 +309,7 @@ public class PersistenceUnitLoader {
                 dataSourceName = providerContainerContractInfo.getDefaultDataSourceName();
             }
         }
-        logger.logp(FINE, "PersistenceUnitInfoImpl",
-                "_getNonJtaDataSource", "nonJTADSName = {0}",
+        logger.log(Level.DEBUG, "nonJTADSName = {0}",
                 dataSourceName);
 
         return dataSourceName;
@@ -356,8 +348,12 @@ public class PersistenceUnitLoader {
                 // Migrate the application to use EclipseLink
 
                 String defaultProvider = PersistenceUnitInfoImpl.getDefaultprovider();
-                if (logger.isLoggable(INFO)) {
-                    logger.log(INFO, "puloader.defaulting.provider.on.upgrade", new Object[] { persistenceUnitDescriptor.getName(), defaultProvider });
+                if (logger.isLoggable(Level.INFO)) {
+                    logger.log(Level.INFO,
+                            "PER02100: Could not load Toplink Essentials. Assuming this is an upgrade from V2. "
+                            + "Switching Persistence Unit [{0}] to use [{1}] as JPA provider. "
+                            + "If you intend to use Toplink Essentials, please ensure that it is visible to your application.",
+                            persistenceUnitDescriptor.getName(), defaultProvider);
                 }
 
                 // Change the provider name
@@ -389,11 +385,11 @@ public class PersistenceUnitLoader {
      */
     void doJava2DB() {
         if (schemaGenerationProcessor.isContainerDDLExecutionRequired()) {
-            logger.fine("<--- To Create Tables");
+            logger.log(Level.DEBUG, "<--- To Create Tables");
 
             schemaGenerationProcessor.executeCreateDDL();
 
-            logger.fine("---> Done Create Tables");
+            logger.log(Level.DEBUG, "---> Done Create Tables");
         }
     }
 

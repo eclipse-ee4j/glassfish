@@ -19,18 +19,17 @@ package com.sun.enterprise.container.common.impl.util;
 
 import com.sun.enterprise.container.common.spi.util.GlassFishInputStreamHandler;
 import com.sun.enterprise.container.common.spi.util.SerializableObjectFactory;
-import com.sun.logging.LogDomains;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectStreamClass;
 import java.io.StreamCorruptedException;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.Collection;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import org.glassfish.common.util.ObjectInputOutputStreamFactory;
 import org.glassfish.common.util.ObjectInputOutputStreamFactoryFactory;
@@ -41,7 +40,7 @@ import org.glassfish.common.util.ObjectInputOutputStreamFactoryFactory;
  * @author Mahesh Kannan
  */
 class GlassFishObjectInputStream extends ObjectInputStream {
-    private static final Logger LOG = LogDomains.getLogger(GlassFishObjectInputStream.class, LogDomains.JNDI_LOGGER, false);
+    private static final Logger LOG = System.getLogger(GlassFishObjectInputStream.class.getName());
 
     private final ClassLoader appLoader;
     private final ObjectInputOutputStreamFactory inputStreamHelper;
@@ -75,10 +74,10 @@ class GlassFishObjectInputStream extends ObjectInputStream {
             }
             return obj;
         } catch (IOException ioEx ) {
-            LOG.log(Level.SEVERE, "Exception resolving object", ioEx);
+            LOG.log(Level.ERROR, "Exception resolving object", ioEx);
             throw ioEx;
         } catch (Exception ex) {
-            LOG.log(Level.SEVERE, "Exception resolving object", ex);
+            LOG.log(Level.ERROR, "Exception resolving object", ex);
             throw new IOException("Could not resolve object: " + obj, ex);
         }
     }

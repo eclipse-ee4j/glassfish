@@ -18,6 +18,7 @@ package org.glassfish.orb.http.glassfish;
 
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
+import java.util.List;
 
 import org.glassfish.grizzly.http.server.HttpHandler;
 import org.glassfish.grizzly.http.server.Request;
@@ -32,7 +33,8 @@ import org.glassfish.orb.http.server.NamingDispatcher;
 import org.glassfish.orb.http.server.TransactionDispatcher;
 
 /**
- * The endpoint: one Grizzly handler in front of the three dispatchers.
+ * The endpoint: one Grizzly handler in front of the dispatchers and of any
+ * {@link OrbHttpExtension} installed.
  *
  * <p>Routing is by the service segment of the path, and it is deliberately the
  * only thing this class does. Everything a request means is decided by the
@@ -46,13 +48,16 @@ final class OrbHttpHandler extends HttpHandler {
     private final NamingDispatcher naming;
     private final TransactionDispatcher transactions;
     private final AffinityDispatcher affinity;
+    private final List<OrbHttpExtension> extensions;
 
     OrbHttpHandler(EjbDispatcher ejb, NamingDispatcher naming,
-                   TransactionDispatcher transactions, AffinityDispatcher affinity) {
+                   TransactionDispatcher transactions, AffinityDispatcher affinity,
+                   List<OrbHttpExtension> extensions) {
         this.ejb = ejb;
         this.naming = naming;
         this.transactions = transactions;
         this.affinity = affinity;
+        this.extensions = List.copyOf(extensions);
     }
 
     @Override
@@ -60,6 +65,12 @@ final class OrbHttpHandler extends HttpHandler {
         GrizzlyServerExchange exchange = new GrizzlyServerExchange(request, response);
         String path = request.getRequestURI();
         try {
+            for (OrbHttpExtension extension : extensions) {
+                if (extension.serves(path)) {
+                    extension.dispatch(path, exchange);
+                    return;
+                }
+            }
             switch (route(path)) {
                 case NAMING -> naming.dispatch(exchange);
                 case TXN -> transactions.dispatch(exchange);

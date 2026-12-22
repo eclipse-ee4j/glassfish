@@ -22,10 +22,14 @@ import jakarta.inject.Inject;
 
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.glassfish.api.container.EndpointRegistrationException;
 import org.glassfish.hk2.api.PostConstruct;
 import org.glassfish.hk2.api.PreDestroy;
+import org.glassfish.hk2.api.ServiceHandle;
+import org.glassfish.hk2.api.ServiceLocator;
 import org.glassfish.hk2.runlevel.RunLevel;
 import org.glassfish.internal.api.PostStartupRunLevel;
 import org.glassfish.orb.http.protocol.JavaSerializationMarshaller;
@@ -73,6 +77,9 @@ public class OrbHttpEndpoint implements PostConstruct, PreDestroy {
 
     @Inject
     private GlassFishTransactionBridge transactions;
+
+    @Inject
+    private ServiceLocator locator;
 
     /**
      * Not called from here: asking for it is what creates it, and creating it
@@ -145,9 +152,29 @@ public class OrbHttpEndpoint implements PostConstruct, PreDestroy {
         OrbHttpHandler handler = new OrbHttpHandler(ejb,
                 new NamingDispatcher(naming, security, new JavaSerializationMarshaller()),
                 new TransactionDispatcher(transactions, security),
-                new AffinityDispatcher(affinity));
+                new AffinityDispatcher(affinity), extensions());
         grizzly.registerEndpoint(Protocol.CONTEXT_PATH, handler, null);
         mounted = true;
         LOG.log(Level.INFO, "Remote EJB and JNDI over HTTP mounted at {0}", Protocol.CONTEXT_PATH);
+    }
+
+    /**
+     * The extensions installed, each started on its own: one that cannot start
+     * is left out rather than taking the endpoint with it, for the reason the
+     * whole of {@link #postConstruct} is guarded.
+     */
+    private List<OrbHttpExtension> extensions() {
+        List<OrbHttpExtension> extensions = new ArrayList<>();
+        for (ServiceHandle<OrbHttpExtension> handle : locator.getAllServiceHandles(OrbHttpExtension.class)) {
+            try {
+                OrbHttpExtension extension = handle.getService();
+                extensions.add(extension);
+                LOG.log(Level.INFO, "{0} serves under {1}", extension.getClass().getName(), Protocol.CONTEXT_PATH);
+            } catch (Exception | LinkageError e) {
+                LOG.log(Level.WARNING, "could not start " + handle.getActiveDescriptor().getImplementation()
+                        + "; it is left out of " + Protocol.CONTEXT_PATH, e);
+            }
+        }
+        return extensions;
     }
 }

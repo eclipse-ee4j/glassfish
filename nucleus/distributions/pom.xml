@@ -104,7 +104,7 @@
                     <executions>
                         <execution>
                             <id>create-artifact</id>
-                            <phase>prepare-package</phase>
+                            <phase>compile</phase>
                             <goals>
                                 <goal>single</goal>
                             </goals>

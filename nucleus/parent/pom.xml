@@ -146,8 +146,8 @@
         <jakarta.jaxb-impl.version>4.0.10</jakarta.jaxb-impl.version>
 
         <!-- Jakarta REST -->
-        <jakarta.rest-api.version>4.0.0</jakarta.rest-api.version>
-        <jersey.version>5.0.0-M1</jersey.version>
+        <jakarta.rest-api.version>5.0.0-M2</jakarta.rest-api.version>
+        <jersey.version>5.0.0-M2</jersey.version>
 
         <!-- Jakarta Persistence -->
         <jakarta.persistence-api.version>4.0.0-M8</jakarta.persistence-api.version>

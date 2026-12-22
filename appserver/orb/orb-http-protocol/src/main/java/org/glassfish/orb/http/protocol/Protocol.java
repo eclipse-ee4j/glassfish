@@ -101,8 +101,31 @@ public final class Protocol {
     /** Client-minted id, lets {@link #OP_CANCEL} name an in-flight invocation. */
     public static final String H_INVOCATION_ID = "x-gf-invocation-id";
 
-    /** Marshalled transaction id, for a future transaction module. */
+    /** Marshalled transaction id. */
     public static final String H_TXN_ID = "x-gf-txn-id";
+
+    /**
+     * The caller's remaining transaction timeout in seconds, sent with an
+     * invocation that carries a transaction. Without it the server would
+     * import the branch under its own default timeout, which can outlive the
+     * coordinator's and leave a branch held after the caller has given up.
+     */
+    public static final String H_TXN_TIMEOUT = "x-gf-txn-timeout";
+
+    /**
+     * Sent with {@code true} on an invocation made inside a transaction that
+     * can only roll back (marked rollback-only, or already rolling back). The
+     * transaction xid travels as usual when the caller has a branch, and is
+     * absent when it has none. The server does not refuse the call: it applies
+     * the invoked method's transaction attribute as it would for a client
+     * transaction arriving over IIOP, so a method that requires the caller's
+     * transaction (REQUIRED, MANDATORY, SUPPORTS) fails with a rollback
+     * exception while one that does not (REQUIRES_NEW, NOT_SUPPORTED) runs
+     * outside it. A server MUST understand this header or answer an error;
+     * one that ignored it would run a REQUIRED method in a transaction of its
+     * own and commit work the caller is about to roll back.
+     */
+    public static final String H_TXN_ROLLBACK_ONLY = "x-gf-txn-rollback-only";
 
     /**
      * Session affinity cookie. Deliberately {@code JSESSIONID}: it makes every

@@ -71,6 +71,20 @@ public class HttpInitialContextFactory implements InitialContextFactory {
      */
     public static final String PROP_CODEC = "org.glassfish.orb.http.codec";
 
+    /**
+     * Set to {@code false} to stop invocations from joining a transaction the
+     * caller's container began. The default, joining, makes a remote call made
+     * inside a container transaction a branch of it, and needs a server that
+     * can import transactions. It may also be set as a system property, and
+     * the JNDI environment wins. Anything other than {@code false} keeps the
+     * default, so a misspelt value cannot turn atomicity off by accident.
+     * <p>
+     * With joining off, a remote call inside a transaction runs and commits on
+     * its own whatever the caller's transaction does later. It does not affect
+     * a transaction begun through {@link HttpUserTransaction}.
+     */
+    public static final String PROP_AMBIENT_TRANSACTION = "org.glassfish.orb.http.ambientTransaction";
+
     private static final java.util.Set<String> WARNED_PLAIN_TOKEN = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     @Override
@@ -142,6 +156,16 @@ public class HttpInitialContextFactory implements InitialContextFactory {
         Object codec = environment.get(PROP_CODEC);
         if (codec != null) {
             builder.codec(codec.toString());
+        }
+
+        Object ambient = environment.get(PROP_AMBIENT_TRANSACTION);
+        if (ambient == null) {
+            // As org.glassfish.orb.http.transactionManager is: a deployment
+            // can set it for every client in the JVM without touching code.
+            ambient = System.getProperty(PROP_AMBIENT_TRANSACTION);
+        }
+        if (ambient != null && "false".equalsIgnoreCase(ambient.toString().trim())) {
+            builder.joinAmbientTransaction(false);
         }
 
         return new HttpNamingContext(builder.build(), environment);

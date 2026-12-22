@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Hashtable;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.naming.Binding;
 import javax.naming.Context;
@@ -64,6 +65,17 @@ public class HttpNamingContext implements Context {
     private final ObjectInputFilter filter;
     private final Hashtable<Object, Object> environment;
     private final String contextPath;
+
+    /**
+     * Whether a proxy has been built from this context's transport. Once one
+     * has, closing the context must not close the transport underneath it.
+     */
+    private final AtomicBoolean lentToProxies = new AtomicBoolean();
+
+    /** @return the settings this context was built with; visible for tests */
+    ClientConfiguration configuration() {
+        return config;
+    }
 
     public HttpNamingContext(ClientConfiguration config, Hashtable<?, ?> environment) {
         this(config, new JdkHttpTransport(config), environment);
@@ -167,6 +179,7 @@ public class HttpNamingContext implements Context {
                 }
                 EjbLocator locator = new EjbLocator(ref.appName(), ref.moduleName(),
                         ref.distinctName(), ref.beanName(), ref.sessionId());
+                Object proxy;
                 if (ref.isHome()) {
                     // EJB 2.x: what the client narrows and calls create() on.
                     Class<?> component =
@@ -174,9 +187,16 @@ public class HttpNamingContext implements Context {
                     if (!component.isInterface()) {
                         return ref;
                     }
-                    return client.createHomeProxy(view, component, locator);
+                    proxy = client.createHomeProxy(view, component, locator);
+                } else {
+                    proxy = client.createProxy(view, locator);
                 }
-                return client.createProxy(view, locator);
+                // From here the client outlives this context: the proxy being
+                // returned will use it long after close(). Only now, once there
+                // is a proxy: a lookup that fails or hands back the bare
+                // reference lends nothing, and close() must still release.
+                lentToProxies.set(true);
+                return proxy;
             } catch (ClassNotFoundException e) {
                 // The view interface is not on this client's classpath. Hand
                 // back the reference rather than failing: the caller may only
@@ -423,9 +443,27 @@ public class HttpNamingContext implements Context {
         return "";
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Does not close the transport once a proxy has been handed out.
+     *
+     * <p>Looking a bean up and then closing the context is the ordinary shape
+     * of JNDI code, and an IIOP stub survives it - the stub is its own object
+     * with its own lifetime. A proxy from here shares this context's
+     * connection pool, so closing that pool turned every such proxy into one
+     * that answers "IOException: closed" on first use, which is a trap laid
+     * for correctly written code.
+     *
+     * <p>A context that handed out nothing still closes what it opened, so the
+     * common case of a lookup that found no bean releases its resources
+     * immediately.
+     */
     @Override
     public void close() {
-        client.close();
+        if (!lentToProxies.get()) {
+            client.close();
+        }
     }
 
     /** A trivial {@link NamingEnumeration} over an already-materialised list. */

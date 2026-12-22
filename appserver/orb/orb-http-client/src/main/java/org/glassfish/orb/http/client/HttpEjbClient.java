@@ -28,6 +28,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
+import javax.transaction.xa.Xid;
+
 import org.glassfish.orb.http.protocol.ChunkedOutput;
 import org.glassfish.orb.http.protocol.CommonRoutes;
 import org.glassfish.orb.http.protocol.ContentType;
@@ -38,6 +40,7 @@ import org.glassfish.orb.http.protocol.Marshaller;
 import org.glassfish.orb.http.protocol.Marshallers;
 import org.glassfish.orb.http.protocol.Protocol;
 import org.glassfish.orb.http.protocol.TxContext;
+import org.glassfish.orb.http.protocol.Xids;
 
 /**
  * The client-side entry point: turns a remote business interface into a proxy
@@ -269,9 +272,23 @@ public final class HttpEjbClient implements AutoCloseable {
         }
     }
 
+    /**
+     * Joins the caller's transaction unless this client was configured not to.
+     *
+     * @return whether the caller's transaction can only roll back, in which
+     *         case the invocation must say so
+     */
+    private boolean joinAmbientTransaction() {
+        return config.joinAmbientTransaction() && AmbientTransaction.join(config, transport);
+    }
+
     Object invoke(EjbLocator locator, Class<?> viewClass, Method method, Object[] args) throws Throwable {
+        // Before the request is built, because building it reads the thread's
+        // transaction and joining is what puts one there.
+        boolean rollbackOnly = joinAmbientTransaction();
         String invocationId = newInvocationId();
-        HttpTransport.Request request = buildInvocation(locator, viewClass, method, args, invocationId);
+        HttpTransport.Request request = buildInvocation(locator, viewClass, method, args, invocationId,
+                rollbackOnly, carried());
         HttpTransport.Response response;
         try {
             response = transport.exchange(request);
@@ -284,7 +301,8 @@ public final class HttpEjbClient implements AutoCloseable {
                 drain(response.body());
                 downgrade();
                 invocationId = newInvocationId();
-                request = buildInvocation(locator, viewClass, method, args, invocationId);
+                request = buildInvocation(locator, viewClass, method, args, invocationId, rollbackOnly,
+                        carried());
                 response = transport.exchange(request);
             }
         } catch (java.net.http.HttpConnectTimeoutException e) {
@@ -365,10 +383,22 @@ public final class HttpEjbClient implements AutoCloseable {
     }
 
     CompletableFuture<Object> invokeAsync(EjbLocator locator, Class<?> viewClass, Method method, Object[] args) {
+        boolean rollbackOnly;
+        try {
+            rollbackOnly = joinAmbientTransaction();
+        } catch (RuntimeException e) {
+            // Nothing was sent, and the caller asked for a future: it fails
+            // like any other call rather than throwing from the call site.
+            return CompletableFuture.failedFuture(e);
+        }
         final String invocationId = newInvocationId();
+        // Read here, on the caller's thread, and kept for the retry below: that
+        // runs on whichever thread completes the first exchange, where the
+        // thread-local association is not the caller's.
+        final Carried carried = carried();
         final HttpTransport.Request request;
         try {
-            request = buildInvocation(locator, viewClass, method, args, invocationId);
+            request = buildInvocation(locator, viewClass, method, args, invocationId, rollbackOnly, carried);
         } catch (IOException e) {
             return CompletableFuture.failedFuture(TransportErrors.translate(e, method, viewClass));
         }
@@ -382,7 +412,8 @@ public final class HttpEjbClient implements AutoCloseable {
                 drain(response.body());
                 downgrade();
                 return transport.exchangeAsync(
-                        buildInvocation(locator, viewClass, method, args, newInvocationId()));
+                        buildInvocation(locator, viewClass, method, args, newInvocationId(), rollbackOnly,
+                                carried));
             } catch (IOException e) {
                 return CompletableFuture.<HttpTransport.Response>failedFuture(e);
             }
@@ -406,11 +437,43 @@ public final class HttpEjbClient implements AutoCloseable {
         });
     }
 
+    /**
+     * The part of the caller's transaction that an invocation carries: the
+     * branch and when its timeout runs out. The deadline rather than the
+     * seconds left, so that a retry sent later reports what is left then.
+     */
+    private record Carried(Xid xid, long timeoutSeconds, long deadlineNanos) {
+    }
+
+    /**
+     * Reads the thread's association once, so that the body and the headers
+     * describe the same transaction and an interceptor changing it mid-build
+     * cannot produce an invocation whose prefix and timeout differ.
+     *
+     * <p>Joining is switched off for this client, so a branch that an earlier
+     * joining call (or an earlier transaction on this pooled thread) left
+     * associated is not this call's business: sending it would make the server
+     * import a branch nobody will complete there. A branch driven through
+     * {@code HttpUserTransaction} is not ambient and is still sent.
+     */
+    private Carried carried() {
+        Xid transaction = ClientTransactionContext.current();
+        if (transaction != null && !config.joinAmbientTransaction() && ClientTransactionContext.isAmbient()) {
+            transaction = null;
+        }
+        return transaction == null
+                ? new Carried(null, 0, 0)
+                : new Carried(transaction, ClientTransactionContext.configuredTimeoutSeconds(),
+                        ClientTransactionContext.currentDeadlineNanos());
+    }
+
     private HttpTransport.Request buildInvocation(EjbLocator locator,
                                                   Class<?> viewClass,
                                                   Method method,
                                                   Object[] args,
-                                                  String invocationId) throws IOException {
+                                                  String invocationId,
+                                                  boolean rollbackOnly,
+                                                  Carried carried) throws IOException {
         Class<?>[] parameterTypes = method.getParameterTypes();
         String[] parameterTypeNames = new String[parameterTypes.length];
         for (int i = 0; i < parameterTypes.length; i++) {
@@ -427,10 +490,18 @@ public final class HttpEjbClient implements AutoCloseable {
                 method.getName(),
                 parameterTypeNames);
 
-        ByteBuffer[] body = marshalArguments(args);
+        Xid transaction = carried.xid();
+        ByteBuffer[] body = marshalArguments(args, transaction);
 
-        Map<String, String> headers = new HashMap<>(2);
+        Map<String, String> headers = new HashMap<>(4);
         headers.put(Protocol.H_INVOCATION_ID, invocationId);
+        if (rollbackOnly) {
+            headers.put(Protocol.H_TXN_ROLLBACK_ONLY, "true");
+        }
+        long timeout = ClientTransactionContext.secondsLeft(carried.timeoutSeconds(), carried.deadlineNanos());
+        if (transaction != null && timeout > 0) {
+            headers.put(Protocol.H_TXN_TIMEOUT, Long.toString(timeout));
+        }
 
         return new HttpTransport.Request(
                 "POST",
@@ -441,9 +512,14 @@ public final class HttpEjbClient implements AutoCloseable {
                 body);
     }
 
-    private ByteBuffer[] marshalArguments(Object[] args) throws IOException {
+    private ByteBuffer[] marshalArguments(Object[] args, Xid transaction) throws IOException {
         ChunkedOutput out = new ChunkedOutput();
-        InvocationEnvelope.writeTxContext(out, TxContext.NONE);
+        // TYPE_OUTFLOWED: the transaction started somewhere else and is being
+        // carried into this call, which is true whether the coordinator is the
+        // caller's own manager or the far end that minted it for us.
+        InvocationEnvelope.writeTxContext(out, transaction == null
+                ? TxContext.NONE
+                : Xids.toContext(transaction, TxContext.TYPE_OUTFLOWED));
         try (Marshaller.ObjectWriter writer = marshaller.newWriter(out)) {
             if (args != null) {
                 for (Object arg : args) {

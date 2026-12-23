@@ -559,6 +559,7 @@ public class Request implements HttpRequest, HttpServletRequest {
             return;
         }
 
+        sessionTracker.reset();
         context = null;
         servletContext = null;
         contextPath = null;
@@ -609,7 +610,6 @@ public class Request implements HttpRequest, HttpServletRequest {
         requestedSessionCookiePath = null;
         requestedSessionURL = false;
         uriParamsCharChunk.recycle();
-        sessionTracker.reset();
 
         /*
          * CR 6309511 log = null;

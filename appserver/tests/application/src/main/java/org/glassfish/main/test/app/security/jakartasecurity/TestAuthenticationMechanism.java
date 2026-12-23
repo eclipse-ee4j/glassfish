@@ -31,8 +31,26 @@ import static java.util.Collections.singleton;
 @AutoApplySession
 public class TestAuthenticationMechanism implements HttpAuthenticationMechanism {
 
+    /** The request parameter which lets this mechanism do nothing, via {@link HttpMessageContext#doNothing()}. */
+    static final String DO_NOTHING = "doNothing";
+
+    /** The request parameter which lets this mechanism return only {@link AuthenticationStatus#NOT_DONE}. */
+    static final String NOT_DONE = "notDone";
+
+    /** The request parameter which lets this mechanism log in only when the application asks for it. */
+    static final String ON_DEMAND = "onDemand";
+
     @Override
     public AuthenticationStatus validateRequest(HttpServletRequest request, HttpServletResponse response, HttpMessageContext httpMessageContext) throws AuthenticationException {
+
+        if (request.getParameter(NOT_DONE) != null) {
+            return AuthenticationStatus.NOT_DONE;
+        }
+
+        if (request.getParameter(DO_NOTHING) != null
+            || request.getParameter(ON_DEMAND) != null && !httpMessageContext.isAuthenticationRequest()) {
+            return httpMessageContext.doNothing();
+        }
 
         httpMessageContext.notifyContainerAboutLogin(
             new CustomPrincipal("admin" + System.currentTimeMillis()),

@@ -206,7 +206,8 @@ public interface Realm {
      *            HttpServletRequest.authenticate
      * @return <code>true</code> if any specified
      *         requirements have been satisfied, or <code>false</code> if we have
-     *         created a response challenge already.
+     *         created a response challenge already, or if <code>calledFromAuthenticate</code>
+     *         is true and there is no authenticated caller.
      * @throws IOException if an input/output error occurs
      */
     boolean invokeAuthenticateDelegate(HttpRequest request, HttpResponse response, Context context,

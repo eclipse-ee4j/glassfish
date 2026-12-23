@@ -47,6 +47,9 @@ public class JakartaSecurityTest {
 
     private static final String APP_NAME = "jakarta-security";
 
+    /** {@code HttpServletRequest#authenticate} returns true only when there is a caller, also on a public URL. */
+    private static final String WITHOUT_CALLER = "before=false,status=NOT_DONE,authenticated=false,after=false";
+
     private static final Asadmin ASADMIN = GlassFishTestEnvironment.getAsadmin();
 
     @TempDir
@@ -83,6 +86,34 @@ public class JakartaSecurityTest {
         assertAll(
             () -> assertEquals(200, rootResponse.statusCode(), "Response status code"),
             () -> assertTrue(rootResponse.body().contains("OK"), "Response body: " + rootResponse.body())
+        );
+    }
+
+    @Test
+    void testAuthenticateWhenAlreadyAuthenticated() throws Exception {
+        assertAuthenticate("", "before=true,status=SUCCESS,authenticated=true,after=true");
+    }
+
+    @Test
+    void testAuthenticateOnDemand() throws Exception {
+        assertAuthenticate("?" + TestAuthenticationMechanism.ON_DEMAND, "before=false,status=SUCCESS,authenticated=true,after=true");
+    }
+
+    @Test
+    void testAuthenticateWhenMechanismDoesNothing() throws Exception {
+        assertAuthenticate("?" + TestAuthenticationMechanism.DO_NOTHING, WITHOUT_CALLER);
+    }
+
+    @Test
+    void testAuthenticateWhenMechanismReturnsNotDone() throws Exception {
+        assertAuthenticate("?" + TestAuthenticationMechanism.NOT_DONE, WITHOUT_CALLER);
+    }
+
+    private static void assertAuthenticate(String query, String expected) throws Exception {
+        final HttpResponse<String> response = getHttpResource(false, 8080, "/" + APP_NAME + "/authenticate" + query);
+        assertAll(
+            () -> assertEquals(200, response.statusCode(), "Response status code"),
+            () -> assertEquals(expected, response.body(), "Response body")
         );
     }
 

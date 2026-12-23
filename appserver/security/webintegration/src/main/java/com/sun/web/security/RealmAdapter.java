@@ -1373,6 +1373,10 @@ public final class RealmAdapter extends RealmBase implements RealmInitializer, P
                 }
             }
 
+            if (calledFromAuthenticate && httpServletRequest.getUserPrincipal() == null) {
+                isRequestValidated = false;
+            }
+
             if (isRequestValidated) {
                 HttpServletRequest newRequest = (HttpServletRequest) messageInfo.getRequestMessage();
                 if (newRequest != httpServletRequest) {

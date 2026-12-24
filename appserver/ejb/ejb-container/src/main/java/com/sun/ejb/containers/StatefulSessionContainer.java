@@ -2232,12 +2232,19 @@ public final class StatefulSessionContainer extends BaseContainer implements Cac
 
     private byte[] serializeContext(SessionContextImpl ctx) throws IOException {
         Object ejb = ctx.getEJB();
-        if (!(ejb instanceof Serializable || ejb.getClass().getName().equals(getGeneratedSerializableClassName(ejbName)))) {
-
-            ctx.setEJB(null);
-            ctx.setEJB(new SerializableEJB(ejb));
+        if (ejb instanceof Serializable || ejb.getClass().getName().equals(getGeneratedSerializableClassName(ejbName))) {
+            return ejbContainerUtilImpl.getJavaEEIOUtils().serializeObject(ctx, true);
         }
-        return ejbContainerUtilImpl.getJavaEEIOUtils().serializeObject(ctx, true);
+
+        // Temporarily replace the bean instance with its serializable form. The context may
+        // remain in use after this (checkpointing, or a passivation that is aborted because the
+        // bean was accessed concurrently), so the original instance must always be restored.
+        ctx.setEJB(new SerializableEJB(ejb));
+        try {
+            return ejbContainerUtilImpl.getJavaEEIOUtils().serializeObject(ctx, true);
+        } finally {
+            ctx.setEJB(ejb);
+        }
     }
 
     private void decrementRefCountsForEEMs(SessionContextImpl context) {

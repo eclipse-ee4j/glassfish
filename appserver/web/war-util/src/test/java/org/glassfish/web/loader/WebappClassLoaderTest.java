@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023, 2025 Contributors to the Eclipse Foundation
+ * Copyright (c) 2023, 2026 Contributors to the Eclipse Foundation
  *
  * This program and the accompanying materials are made available under the
  * terms of the Eclipse Public License v. 2.0, which is available at
@@ -18,23 +18,33 @@ package org.glassfish.web.loader;
 
 import com.sun.enterprise.util.io.FileUtils;
 
+import java.io.InputStream;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Hashtable;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
 
+import org.apache.naming.resources.CacheEntry;
+import org.apache.naming.resources.ProxyDirContext;
 import org.apache.naming.resources.WebDirContext;
 import org.glassfish.main.jdke.cl.GlassfishUrlClassLoader;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.arrayWithSize;
 import static org.hamcrest.core.StringEndsWith.endsWith;
 import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -110,6 +120,50 @@ class WebappClassLoaderTest {
         assertThat(classLoader.getURLs(), arrayWithSize(1));
         classLoader.close();
         assertThat(classLoader.getURLs(), arrayWithSize(0));
+    }
+
+
+    @Test
+    void largeWebjarResourceSurvivesJarCloseInProxyDirContext(@TempDir Path tempDir) throws Exception {
+        byte[] seed = "swagger-ui-bundle-line;\n".getBytes(StandardCharsets.UTF_8);
+        byte[] payload = new byte[600 * 1024];
+        for (int i = 0; i < payload.length; i++) {
+            payload[i] = seed[i % seed.length];
+        }
+
+        Path jarDir = Files.createDirectory(tempDir.resolve("WEB-INF"));
+        Path libDir = Files.createDirectory(jarDir.resolve("lib"));
+        Path jarFile = libDir.resolve("webjar.jar");
+        try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(jarFile))) {
+            out.putNextEntry(new JarEntry("META-INF/resources/webjars/large.js"));
+            out.write(payload);
+            out.closeEntry();
+        }
+
+        WebDirContext webDirContext = new WebDirContext();
+        webDirContext.setDocBase(tempDir.toFile().getAbsolutePath());
+        try (WebappClassLoader classLoader = new WebappClassLoader(WebappClassLoaderTest.class.getClassLoader())) {
+            ProxyDirContext proxyDirContext = new ProxyDirContext(new Hashtable<>(), webDirContext);
+            classLoader.setResources(proxyDirContext);
+            classLoader.addJar("/WEB-INF/lib/webjar.jar", jarFile.toFile());
+            classLoader.start();
+
+            String resourcePath = "/webjars/large.js";
+            CacheEntry firstLookup = proxyDirContext.lookupCache(resourcePath);
+            assertNull(firstLookup.resource.getContent());
+            try (InputStream is = firstLookup.resource.streamContent()) {
+                assertArrayEquals(payload, is.readAllBytes());
+            }
+
+            // Triggers JarFileManager.closeJarFiles(), matching what the idle reaper does
+            classLoader.reload();
+
+            CacheEntry secondLookup = proxyDirContext.lookupCache(resourcePath);
+            assertSame(firstLookup, secondLookup);
+            try (InputStream is = secondLookup.resource.streamContent()) {
+                assertArrayEquals(payload, is.readAllBytes());
+            }
+        }
     }
 
 

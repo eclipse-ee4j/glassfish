@@ -13,7 +13,7 @@ Import-Package: jakarta.enterprise.context;version="[3,6)";resolution:
  nal,jakarta.enterprise.util;version="[3,6)";resolution:=optional,jaka
  rta.inject;resolution:=optional;version="[2.0,5)",org.eclipse.micropr
  ofile.config;version="[3,4)";resolution:=optional,jakarta.annotation;
- version="[2.1,4)",jakarta.ws.rs.core;version="[3.1,5)",java.lang,java
+ version="[2.1,4)",jakarta.ws.rs.core;version="[3.1,6)",java.lang,java
  .lang.annotation,java.lang.invoke,java.net,java.security,java.util,ja
  va.util.concurrent,java.util.function,java.util.logging,java.util.str
  eam,javax.net.ssl,org.eclipse.microprofile.rest.client;version="[2.1,

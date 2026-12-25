@@ -54,7 +54,7 @@ mvn clean install -Dgroups=security
     <parent>
         <groupId>org.glassfish.main.tests.tck</groupId>
         <artifactId>tck</artifactId>
-        <version>9.0.0-M5</version>
+        <version>9.0.0-SNAPSHOT</version>
     </parent>
 
     <artifactId>tck-rest</artifactId>

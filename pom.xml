@@ -30,7 +30,7 @@
 
     <groupId>org.glassfish.main</groupId>
     <artifactId>glassfish-main-aggregator</artifactId>
-    <version>9.0.0-SNAPSHOT</version>
+    <version>9.0.0-M5</version>
     <packaging>pom</packaging>
 
     <name>Eclipse GlassFish Aggregator POM</name>
@@ -44,7 +44,7 @@
     </scm>
 
     <properties>
-        <project.build.outputTimestamp>2026-05-02T23:46:07Z</project.build.outputTimestamp>
+        <project.build.outputTimestamp>2026-12-25T18:07:53Z</project.build.outputTimestamp>
         <cyclonedx.skip>true</cyclonedx.skip>
     </properties>
 

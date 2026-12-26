@@ -75,14 +75,18 @@ https://dotnet.microsoft.com/[Microsoft .NET Framework] 4.6.1 or later
 
 ==== Behavior of `create-service` on Linux Systems
 
-On Linux systems, the `create-service` subcommand creates a
-System-V-style initialization script
-`/etc/init.d/GlassFish_`domain-or-instance-name and installs a link to
-this script in the `/etc/rc?.d` directories. After this subcommand
-creates the script, you must use this script to start, stop, or restart
-the domain or instance.
+On Linux hosts running systemd, `create-service` installs and enables
+`/etc/systemd/system/glassfish-<name>.service` for the next boot.
+The name defaults to the domain or instance name. Use `--name` to
+override it. The service runs as the account specified by `--serviceuser`
+and restarts on failure. Use `systemctl` to start it immediately.
 
-On Linux systems, this subcommand must be run as the OS-level root user.
+Before migrating, stop the old `GlassFish_<name>` service and remove
+its init script and runlevel links to prevent duplicate starts.
+On Linux hosts without systemd, `create-service` continues to install
+the System V script in `/etc/init.d` and its runlevel links.
+
+Run `create-service` as root.
 
 === Options
 
@@ -93,9 +97,7 @@ asadmin-options::
 `-?`::
   Displays the help text for the subcommand.
 `--name`::
-  (Windows systems only) The name of the service that
-  you will use when administering the service through  the service
-  management features of the Windows operating system.
+  (Windows and systemd only) The name used to administer the service.
   The default is the name of the domain or instance that is
   specified as the operand of this subcommand.
 `--serviceproperties`::
@@ -186,28 +188,12 @@ Command create-service executed successfully.
 
 ==== Example 2   Creating a Service on a Linux System
 
-This example creates a service for the default domain on a system that
-is running Linux.
+This example enables and starts domain1 on a systemd host.
 
 [source]
 ----
-asadmin> create-service
-Found the Linux Service and successfully uninstalled it.
-The Service was created successfully. Here are the details:
-Name of the service:domain1
-Type of the service:Domain
-Configuration location of the service:/etc/init.d/GlassFish_domain1
-User account that will run the service: root
-You have created the service but you need to start it yourself.
-Here are the most typical Linux commands of interest:
-
-* /etc/init.d/GlassFish_domain1 start
-* /etc/init.d/GlassFish_domain1 stop
-* /etc/init.d/GlassFish_domain1 restart
-
-For your convenience this message has also been saved to this file:
-/export/glassfish8/glassfish/domains/domain1/PlatformServices.log
-Command create-service executed successfully.
+asadmin create-service --serviceuser glassfish domain1
+systemctl start glassfish-domain1.service
 ----
 
 === Exit Status

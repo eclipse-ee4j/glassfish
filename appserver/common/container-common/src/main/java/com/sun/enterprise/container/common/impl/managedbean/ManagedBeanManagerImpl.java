@@ -35,10 +35,11 @@ import com.sun.enterprise.deployment.InterceptorDescriptor;
 import com.sun.enterprise.deployment.JndiNameEnvironment;
 import com.sun.enterprise.deployment.ManagedBeanDescriptor;
 import com.sun.enterprise.deployment.WebBundleDescriptor;
-import com.sun.logging.LogDomains;
 
 import jakarta.inject.Inject;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InaccessibleObjectException;
@@ -48,7 +49,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.logging.Logger;
 
 import javax.naming.InitialContext;
 import javax.naming.NamingException;
@@ -71,7 +71,6 @@ import org.jvnet.hk2.annotations.Service;
 import static com.sun.enterprise.deployment.LifecycleCallbackDescriptor.CallbackType.POST_CONSTRUCT;
 import static com.sun.enterprise.deployment.LifecycleCallbackDescriptor.CallbackType.PRE_DESTROY;
 import static java.util.Collections.synchronizedMap;
-import static java.util.logging.Level.FINE;
 import static org.glassfish.internal.deployment.Deployment.APPLICATION_LOADED;
 import static org.glassfish.internal.deployment.Deployment.APPLICATION_UNLOADED;
 import static org.glassfish.internal.deployment.Deployment.DEPLOYMENT_FAILURE;
@@ -82,7 +81,7 @@ import static org.glassfish.internal.deployment.Deployment.DEPLOYMENT_FAILURE;
 @RunLevel(value = PostStartupRunLevel.VAL, mode = RunLevel.RUNLEVEL_MODE_NON_VALIDATING)
 public class ManagedBeanManagerImpl implements ManagedBeanManager, PostConstruct, EventListener {
 
-    private static final Logger LOG = LogDomains.getLogger(ManagedBeanManagerImpl.class, LogDomains.CORE_LOGGER, false);
+    private static final Logger LOG = System.getLogger(ManagedBeanManagerImpl.class.getName());
 
     @Inject
     private ComponentEnvManager compEnvManager;
@@ -158,7 +157,7 @@ public class ManagedBeanManagerImpl implements ManagedBeanManager, PostConstruct
             try {
                 compEnvManager.unbindFromComponentNamespace(app);
             } catch (Exception e) {
-                LOG.log(FINE, "Exception unbinding app objects", e);
+                LOG.log(Level.DEBUG, "Exception unbinding app objects", e);
             }
         }
     }
@@ -298,7 +297,7 @@ public class ManagedBeanManagerImpl implements ManagedBeanManager, PostConstruct
                     try {
                         cdiInjectionContext.cleanup(true);
                     } catch (Exception e) {
-                        LOG.log(FINE, "Exception during CDI cleanup for " + cdiInjectionContext, e);
+                        LOG.log(Level.DEBUG, "Exception during CDI cleanup for " + cdiInjectionContext, e);
                     }
                 }
             }
@@ -311,7 +310,7 @@ public class ManagedBeanManagerImpl implements ManagedBeanManager, PostConstruct
                     try {
                         invoker.invokePreDestroy();
                     } catch (Exception e) {
-                        LOG.log(FINE, "Managed bean " + managedBeanDescriptor.getBeanClassName() + " PreDestroy", e);
+                        LOG.log(Level.DEBUG, "Managed bean " + managedBeanDescriptor.getBeanClassName() + " PreDestroy", e);
                     }
                 }
 
@@ -320,7 +319,7 @@ public class ManagedBeanManagerImpl implements ManagedBeanManager, PostConstruct
                 try {
                     compEnvManager.unbindFromComponentNamespace(managedBeanDescriptor);
                 } catch (javax.naming.NamingException ne) {
-                    LOG.log(FINE, "Managed bean " + managedBeanDescriptor.getBeanClassName() + " unbind", ne);
+                    LOG.log(Level.DEBUG, "Managed bean " + managedBeanDescriptor.getBeanClassName() + " unbind", ne);
                 }
 
                 GlassfishNamingManager namingManager = serviceLocator.getService(GlassfishNamingManager.class);
@@ -330,7 +329,7 @@ public class ManagedBeanManagerImpl implements ManagedBeanManager, PostConstruct
                     try {
                         namingManager.unpublishObject(jndiName);
                     } catch (NamingException ne) {
-                        LOG.log(FINE, "Error unpubishing managed bean " + managedBeanDescriptor.getBeanClassName()
+                        LOG.log(Level.DEBUG, "Error unpubishing managed bean " + managedBeanDescriptor.getBeanClassName()
                             + " with jndi name " + jndiName, ne);
                     }
                 } else {
@@ -553,7 +552,7 @@ public class ManagedBeanManagerImpl implements ManagedBeanManager, PostConstruct
                     throw new IllegalStateException(
                         "Unknown CDI-enabled managed bean " + managedBean + " of class " + managedBean.getClass());
                 }
-                LOG.log(FINE,
+                LOG.log(Level.DEBUG,
                     "Unknown CDI-enabled managed bean " + managedBean + " of class " + managedBean.getClass());
             } else {
                 CDIInjectionContext context = bundleNonManagedObjs.remove(managedBean);
@@ -562,7 +561,7 @@ public class ManagedBeanManagerImpl implements ManagedBeanManager, PostConstruct
                         throw new IllegalStateException(
                             "Unknown CDI-enabled managed bean " + managedBean + " of class " + managedBean.getClass());
                     }
-                    LOG.log(FINE,
+                    LOG.log(Level.DEBUG,
                         "Unknown CDI-enabled managed bean " + managedBean + " of class " + managedBean.getClass());
                     return;
                 }
@@ -598,7 +597,7 @@ public class ManagedBeanManagerImpl implements ManagedBeanManager, PostConstruct
             try {
                 invoker.invokePreDestroy();
             } catch (Exception e) {
-                LOG.log(FINE, "Managed bean " + managedBeanDescriptor.getBeanClassName() + " PreDestroy", e);
+                LOG.log(Level.DEBUG, "Managed bean " + managedBeanDescriptor.getBeanClassName() + " PreDestroy", e);
             }
 
             managedBeanDescriptor.clearBeanInstanceInfo(managedBeanInstance);

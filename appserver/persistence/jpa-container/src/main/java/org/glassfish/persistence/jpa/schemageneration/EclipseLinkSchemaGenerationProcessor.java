@@ -18,14 +18,13 @@
 package org.glassfish.persistence.jpa.schemageneration;
 
 import com.sun.enterprise.deployment.PersistenceUnitDescriptor;
-import com.sun.logging.LogDomains;
 
 import jakarta.persistence.spi.PersistenceUnitTransactionType;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import org.glassfish.api.deployment.DeploymentContext;
 import org.glassfish.api.naming.SimpleJndiName;
@@ -91,7 +90,7 @@ public class EclipseLinkSchemaGenerationProcessor implements SchemaGenerationPro
     private static final String TOPLINK_DROP_JDBC_DDL_FILE = "toplink.drop-ddl-jdbc-file-name";
     private static final String ECLIPSELINK_DROP_JDBC_DDL_FILE = "eclipselink.drop-ddl-jdbc-file-name";
 
-    private static Logger logger = LogDomains.getLogger(EclipseLinkSchemaGenerationProcessor.class, LogDomains.PERSISTENCE_LOGGER);
+    private static Logger logger = System.getLogger(EclipseLinkSchemaGenerationProcessor.class.getName());
 
     /**
      * Holds name of provider specific properties.
@@ -133,8 +132,8 @@ public class EclipseLinkSchemaGenerationProcessor implements SchemaGenerationPro
         boolean userDropTables = ddlGenerate.equals(DROP_AND_CREATE)
                 && (ddlMode.equals(DDL_DATABASE_GENERATION) || ddlMode.equals(DDL_BOTH_GENERATION));
 
-        if (logger.isLoggable(Level.FINE)) {
-            logger.fine("Processing request with create tables: " + createTables // NOI18N
+        if (logger.isLoggable(Level.DEBUG)) {
+            logger.log(Level.DEBUG, "Processing request with create tables: " + createTables // NOI18N
                     + ", drop tables: " + userDropTables); // NOI18N
         }
 
@@ -150,8 +149,8 @@ public class EclipseLinkSchemaGenerationProcessor implements SchemaGenerationPro
                     : pud.getNonJtaDataSource();
             helper.setJndiName(dataSourceName, pud.getName());
             constructJdbcFileNames(pud);
-            if (logger.isLoggable(Level.FINE)) {
-                logger.fine("Processing request to create files - create file: " + // NOI18N
+            if (logger.isLoggable(Level.DEBUG)) {
+                logger.log(Level.DEBUG, "Processing request to create files - create file: " + // NOI18N
                         helper.getCreateJdbcFileName(pud.getName()) + ", drop  file: " + // NOI18N
                         helper.getDropJdbcFileName(pud.getName()));
             }

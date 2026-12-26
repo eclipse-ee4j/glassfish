@@ -22,7 +22,6 @@ import com.sun.enterprise.container.common.spi.util.CallFlowAgent;
 import com.sun.enterprise.container.common.spi.util.ComponentEnvManager;
 import com.sun.enterprise.container.common.spi.util.EntityManagerMethod;
 import com.sun.enterprise.transaction.api.JavaEETransaction;
-import com.sun.logging.LogDomains;
 
 import jakarta.persistence.CacheRetrieveMode;
 import jakarta.persistence.CacheStoreMode;
@@ -55,10 +54,11 @@ import jakarta.transaction.TransactionManager;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.Serializable;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Logger;
 
 import org.glassfish.api.invocation.ComponentInvocation;
 import org.glassfish.api.invocation.ComponentInvocationHandler;
@@ -70,7 +70,6 @@ import org.jvnet.hk2.annotations.Service;
 
 import static jakarta.persistence.SynchronizationType.SYNCHRONIZED;
 import static jakarta.persistence.SynchronizationType.UNSYNCHRONIZED;
-import static java.util.logging.Level.FINE;
 
 /**
  * Implementation of a container-managed entity manager. A new instance of this class will be created for each injected
@@ -82,7 +81,7 @@ import static java.util.logging.Level.FINE;
  */
 public class EntityManagerWrapper implements EntityManager, Serializable {
 
-    private static final Logger LOG = LogDomains.getLogger(EntityManagerWrapper.class, LogDomains.UTIL_LOGGER, false);
+    private static final Logger LOG = System.getLogger(EntityManagerWrapper.class.getName());
 
     // Serializable state
 
@@ -221,8 +220,8 @@ public class EntityManagerWrapper implements EntityManager, Serializable {
 
         }
 
-        LOG.log(FINE, "In EntityManagerWrapper::_getDelegate(). Logical entity manager={0}. Physical entity manager={1}",
-                new Object[] { this, delegate });
+        LOG.log(Level.DEBUG, "In EntityManagerWrapper::_getDelegate(). Logical entity manager={0}. Physical entity manager={1}",
+                this, delegate);
 
         return delegate;
     }

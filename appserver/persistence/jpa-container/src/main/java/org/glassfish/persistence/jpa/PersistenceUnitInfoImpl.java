@@ -19,7 +19,6 @@ package org.glassfish.persistence.jpa;
 
 import com.sun.enterprise.deployment.BundleDescriptor;
 import com.sun.enterprise.deployment.PersistenceUnitDescriptor;
-import com.sun.logging.LogDomains;
 
 import jakarta.persistence.SharedCacheMode;
 import jakarta.persistence.ValidationMode;
@@ -28,12 +27,13 @@ import jakarta.persistence.spi.PersistenceUnitInfo;
 import jakarta.persistence.spi.PersistenceUnitTransactionType;
 
 import java.io.File;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
-import java.util.logging.Logger;
 
 import javax.naming.NamingException;
 import javax.sql.DataSource;
@@ -43,8 +43,6 @@ import org.glassfish.deployment.common.DeploymentUtils;
 import org.glassfish.deployment.common.ModuleDescriptor;
 import org.glassfish.deployment.common.RootDeploymentDescriptor;
 
-import static java.util.logging.Level.FINE;
-import static java.util.logging.Level.WARNING;
 import static org.glassfish.deployment.common.DeploymentUtils.getRelativeEmbeddedModulePath;
 
 /**
@@ -56,7 +54,7 @@ import static org.glassfish.deployment.common.DeploymentUtils.getRelativeEmbedde
  */
 public class PersistenceUnitInfoImpl implements PersistenceUnitInfo {
 
-    private static Logger logger = LogDomains.getLogger(PersistenceUnitInfoImpl.class, LogDomains.PERSISTENCE_LOGGER);
+    private static Logger logger = System.getLogger(PersistenceUnitInfoImpl.class.getName());
 
     private static final String DEFAULT_PROVIDER_NAME = "org.eclipse.persistence.jpa.PersistenceProvider";
 
@@ -84,7 +82,7 @@ public class PersistenceUnitInfoImpl implements PersistenceUnitInfo {
         } catch (NamingException e) {
             throw new RuntimeException(e);
         }
-        logger.log(FINE, () -> "PersistenceUnitInfoImpl created for " + persistenceUnitDescriptor.getName());
+        logger.log(Level.DEBUG, () -> "PersistenceUnitInfoImpl created for " + persistenceUnitDescriptor.getName());
     }
 
     // Implementation of PersistenceUnitInfo interface
@@ -233,7 +231,7 @@ public class PersistenceUnitInfoImpl implements PersistenceUnitInfo {
                     pathComponent = jarFileName.substring(0, separatorIndex);
                     nameComponent = jarFileName.substring(separatorIndex);
                 }
-                logger.fine("For jar-file=" + jarFileName + ", " + "pathComponent=" + pathComponent + ", nameComponent=" + nameComponent);
+                logger.log(Level.DEBUG, "For jar-file=" + jarFileName + ", " + "pathComponent=" + pathComponent + ", nameComponent=" + nameComponent);
                 File parentPath = new File(parentFile, pathComponent);
 
                 jarFile = new File(parentPath, DeploymentUtils.getRelativeEmbeddedModulePath(parentPath.getAbsolutePath(), nameComponent));
@@ -247,8 +245,11 @@ public class PersistenceUnitInfoImpl implements PersistenceUnitInfo {
                 }
             } else {
                 // Should be a caught by verifier. So, just log a message
-                if (logger.isLoggable(WARNING)) {
-                    logger.log(WARNING, "puinfo.referenced_jar_not_found", new Object[] { absolutePuRoot, jarFileName, jarFile });
+                if (logger.isLoggable(Level.WARNING)) {
+                    logger.log(Level.WARNING,
+                            "PER02000: PersistenceUnitInfoImpl: For pu-root [{0}], a jar-file [{1}] specified in persistence.xml is not found. "
+                            + "The server also looked for a file called [{2}]. Please verify your application.",
+                            absolutePuRoot, jarFileName, jarFile);
                 }
             }
         }

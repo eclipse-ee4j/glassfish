@@ -21,7 +21,6 @@ import java.io.File;
 import java.io.IOException;
 import java.text.MessageFormat;
 import java.util.Enumeration;
-import java.util.ResourceBundle;
 import java.util.logging.FileHandler;
 import java.util.logging.Handler;
 import java.util.logging.Level;
@@ -63,14 +62,15 @@ public class ACCLogger extends GlassFishLogger {
     private void init(final LogService logService) throws IOException {
         final Level level = chooseLevel(logService);
         final Handler configuredFileHandler = createHandler(logService, level);
-        final ResourceBundle rb = ResourceBundle.getBundle(ACCLogger.class.getPackage().getName() + ".LogStrings");
 
         // Set existing loggers to at least the configured level.
         for (Enumeration<String> names = LogManager.getLogManager().getLoggerNames(); names.hasMoreElements();) {
             final String loggerName = names.nextElement();
             final Logger logger = LogManager.getLogManager().getLogger(loggerName);
             if (logger == null) {
-                final String msg = MessageFormat.format(rb.getString("appclient.nullLogger"), loggerName);
+                final String msg = MessageFormat.format(
+                        "ACC012: In modifying known loggers, the LogManager reported the logger name {0} which does not have a corresponding logger; continuing",
+                        loggerName);
                 if (level.intValue() <= Level.CONFIG.intValue()) {
                     System.err.println(msg);
                 }

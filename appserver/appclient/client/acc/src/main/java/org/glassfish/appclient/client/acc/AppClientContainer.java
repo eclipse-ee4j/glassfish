@@ -26,7 +26,6 @@ import com.sun.enterprise.deployment.ApplicationClientDescriptor;
 import com.sun.enterprise.deployment.PersistenceUnitDescriptor;
 import com.sun.enterprise.deployment.ServiceReferenceDescriptor;
 import com.sun.enterprise.security.webservices.client.ClientPipeCloser;
-import com.sun.logging.LogDomains;
 
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManagerFactory;
@@ -46,7 +45,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import javax.naming.NamingException;
@@ -170,9 +168,7 @@ public class AppClientContainer implements ApplicationClientContainer {
     /** Prop name for keeping temporary files */
     public static final String APPCLIENT_RETAIN_TEMP_FILES_PROPERTYNAME = "com.sun.aas.jws.retainTempFiles";
 
-    private static final Logger logger = LogDomains.getLogger(AppClientContainer.class, LogDomains.ACC_LOGGER);
-
-    private static final Logger _logger = Logger.getLogger(AppClientContainer.class.getName());
+    private static final java.lang.System.Logger LOG = System.getLogger(AppClientContainer.class.getName());
 
     @Inject
     private AppClientContainerSecurityHelper appClientContainerSecurityHelper;
@@ -266,7 +262,7 @@ public class AppClientContainer implements ApplicationClientContainer {
 
         // Arrange for cleanup now instead of during launch() because in some use cases the JVM will
         // invoke the client's main method itself and launch will be skipped.
-        cleanup = Cleanup.arrangeForShutdownCleanup(logger, habitat, desc);
+        cleanup = Cleanup.arrangeForShutdownCleanup(LOG, habitat, desc);
 
         // Allow pre-destroy handling to work on the main class during clean-up.
         cleanup.setInjectionManager(injectionManager, ClientMainClassSetting.clientMainClass);
@@ -314,8 +310,8 @@ public class AppClientContainer implements ApplicationClientContainer {
         try {
             Method mainMethod = resolveMainMethod();
             // build args to the main and call it
-            if (logger.isLoggable(Level.FINE)) {
-                logger.log(Level.FINE,
+            if (LOG.isLoggable(java.lang.System.Logger.Level.DEBUG)) {
+                LOG.log(java.lang.System.Logger.Level.DEBUG,
                     "Current thread's classloader: " + Thread.currentThread().getContextClassLoader());
             }
             mainMethod.invoke(null, new Object[] {args});
@@ -338,18 +334,18 @@ public class AppClientContainer implements ApplicationClientContainer {
     private boolean isEDTRunning() {
         Map<Thread, StackTraceElement[]> threads = Thread.getAllStackTraces();
 
-        logger.fine("Checking for EDT thread...");
+        LOG.log(java.lang.System.Logger.Level.DEBUG, "Checking for EDT thread...");
         for (Map.Entry<Thread, StackTraceElement[]> entry : threads.entrySet()) {
-            logger.log(Level.FINE, "  {0}", entry.getKey().toString());
+            LOG.log(java.lang.System.Logger.Level.DEBUG, "  {0}", entry.getKey().toString());
             StackTraceElement[] frames = entry.getValue();
             if (frames.length > 0) {
                 StackTraceElement last = frames[frames.length - 1];
                 if (last.getClassName().equals("java.awt.EventDispatchThread") && last.getMethodName().equals("run")) {
-                    logger.log(Level.FINE, "Thread {0} seems to be the EDT", entry.getKey().toString());
+                    LOG.log(java.lang.System.Logger.Level.DEBUG, "Thread {0} seems to be the EDT", entry.getKey().toString());
                     return true;
                 }
             }
-            logger.fine("Did not recognize any thread as the EDT");
+            LOG.log(java.lang.System.Logger.Level.DEBUG, "Did not recognize any thread as the EDT");
         }
         return false;
     }
@@ -361,7 +357,7 @@ public class AppClientContainer implements ApplicationClientContainer {
                 SwingUtilities.invokeAndWait(() -> edt.set(Thread.currentThread()));
                 edt.get().join();
             } catch (Exception e) {
-                logger.log(Level.WARNING, "Waiting for Swing thread failed.", e);
+                LOG.log(java.lang.System.Logger.Level.WARNING, "Waiting for Swing thread failed.", e);
             }
         }
         stop();
@@ -380,15 +376,12 @@ public class AppClientContainer implements ApplicationClientContainer {
         // check modifiers: public static
         int modifiers = mainMethod.getModifiers();
         if (!Modifier.isPublic(modifiers) || !Modifier.isStatic(modifiers)) {
-            final String err = MessageFormat
-                .format(logger.getResourceBundle().getString("appclient.notPublicOrNotStatic"), (Object[]) null);
-            throw new NoSuchMethodException(err);
+            throw new NoSuchMethodException("ACC005: The main method is either not public or not static");
         }
 
         // check return type and exceptions
         if (!mainMethod.getReturnType().equals(Void.TYPE)) {
-            final String err = MessageFormat.format(logger.getResourceBundle().getString("appclient.notVoid"), (Object[]) null);
-            throw new NoSuchMethodException(err);
+            throw new NoSuchMethodException("ACC006: The main method's return type is not void");
         }
         return mainMethod;
     }
@@ -448,7 +441,7 @@ public class AppClientContainer implements ApplicationClientContainer {
                     throw new IllegalStateException("neither client main class nor its class name has been set");
                 }
                 clientMainClass = Class.forName(clientMainClassName, true, loader);
-                logger.log(Level.FINE, "Loaded client main class {0}", clientMainClassName);
+                LOG.log(java.lang.System.Logger.Level.DEBUG, "Loaded client main class {0}", clientMainClassName);
             }
 
             final ComponentInvocation ci = new ComponentInvocation(componentId,
@@ -471,12 +464,13 @@ public class AppClientContainer implements ApplicationClientContainer {
                     return clientMainClass;
                 } catch (final InjectionException e) {
                     if (container.appClientContainerSecurityHelper.isLoginCancelled()) {
-                        throw new UserError(logger.getResourceBundle().getString("appclient.userCanceledAuth"));
+                        throw new UserError("ACC010: The user cancelled authentication.");
                     }
                     if (isCausedByCorbaNoPermission(e)) {
                         container.appClientContainerSecurityHelper.clearClientSecurityContext();
                         if (retriesLeft == 0) {
-                            throw new UserError(logger.getResourceBundle().getString("appclient.noPermission"));
+                            throw new UserError("You do not have permission to access the application. "
+                                    + "Please check your credentials and contact your system administrator.");
                         }
                         retriesLeft--;
                     } else if (e.getCause() instanceof NamingException) {
@@ -493,7 +487,12 @@ public class AppClientContainer implements ApplicationClientContainer {
             // Despite retries, the credentials were not accepted.
             // Throw a user error which the ACC will display nicely.
             final String expl = e.getExplanation();
-            return MessageFormat.format(logger.getResourceBundle().getString("appclient.RemoteAuthError"), expl);
+            return MessageFormat.format(
+                    "\nThe credentials you provided (username and password) were not valid or do not\n"
+                    + "allow access to the application.  Please try again with a valid username and \n"
+                    + "password.  If you are certain the username and password are correct please\n"
+                    + "contact your system administrator.  The following information might be helpful:\n\n{0}",
+                    expl);
         }
 
         private static boolean isCausedByCorbaNoPermission(Throwable t) {
@@ -689,21 +688,21 @@ public class AppClientContainer implements ApplicationClientContainer {
         private InjectionManager injectionMgr;
         private ApplicationClientDescriptor appClient;
         private Class cls;
-        private final Logger logger;
+        private final java.lang.System.Logger logger;
         private Thread cleanupThread;
         private Collection<EntityManagerFactory> emfs;
         private final ServiceLocator habitat;
         private ConnectorRuntime connectorRuntime;
         private ManagedBeanManager managedBeanMgr;
 
-        static Cleanup arrangeForShutdownCleanup(final Logger logger, final ServiceLocator habitat,
+        static Cleanup arrangeForShutdownCleanup(final java.lang.System.Logger logger, final ServiceLocator habitat,
                 final ApplicationClientDescriptor appDesc) {
             final Cleanup cu = new Cleanup(logger, habitat, appDesc);
             cu.enable();
             return cu;
         }
 
-        private Cleanup(final Logger logger, final ServiceLocator habitat, final ApplicationClientDescriptor appDesc) {
+        private Cleanup(final java.lang.System.Logger logger, final ServiceLocator habitat, final ApplicationClientDescriptor appDesc) {
             this.logger = logger;
             this.habitat = habitat;
             this.appClient = appDesc;
@@ -754,15 +753,13 @@ public class AppClientContainer implements ApplicationClientContainer {
          */
         @Override
         public void run() {
-            logger.fine("Clean-up starting");
-            _logger.fine("Clean-up starting");
+            logger.log(java.lang.System.Logger.Level.DEBUG, "Clean-up starting");
             /*
              * Do not invoke disable from here. The run method might execute while the VM shutdown is in progress, and attempting to
              * remove the shutdown hook at that time would trigger an exception.
              */
             cleanUp();
-            logger.fine("Clean-up complete");
-            _logger.fine("Clean-up complete");
+            logger.log(java.lang.System.Logger.Level.DEBUG, "Clean-up complete");
         }
 
         void cleanUp() {
@@ -792,7 +789,7 @@ public class AppClientContainer implements ApplicationClientContainer {
                     emfs = null;
                 }
             } catch (Throwable t) {
-                logger.log(Level.SEVERE, "cleanupEMFs", t);
+                logger.log(java.lang.System.Logger.Level.ERROR, "cleanupEMFs", t);
             }
         }
 
@@ -802,7 +799,7 @@ public class AppClientContainer implements ApplicationClientContainer {
                     appClientInfo.close();
                 }
             } catch (Throwable t) {
-                logger.log(Level.SEVERE, "cleanupInfo", t);
+                logger.log(java.lang.System.Logger.Level.ERROR, "cleanupInfo", t);
             }
         }
 
@@ -814,7 +811,7 @@ public class AppClientContainer implements ApplicationClientContainer {
                     injectionMgr = null;
                 }
             } catch (Throwable t) {
-                logger.log(Level.SEVERE, "cleanupInjection", t);
+                logger.log(java.lang.System.Logger.Level.ERROR, "cleanupInjection", t);
             }
 
         }
@@ -825,7 +822,7 @@ public class AppClientContainer implements ApplicationClientContainer {
                     managedBeanMgr.unloadManagedBeans(appClient.getApplication());
                 }
             } catch (Throwable t) {
-                logger.log(Level.SEVERE, "cleanupManagedBeans", t);
+                logger.log(java.lang.System.Logger.Level.ERROR, "cleanupManagedBeans", t);
             }
 
         }
@@ -839,7 +836,7 @@ public class AppClientContainer implements ApplicationClientContainer {
                     }
                 }
             } catch (Throwable t) {
-                logger.log(Level.SEVERE, "cleanupServiceReferences", t);
+                logger.log(java.lang.System.Logger.Level.ERROR, "cleanupServiceReferences", t);
             }
         }
 
@@ -853,7 +850,7 @@ public class AppClientContainer implements ApplicationClientContainer {
                     }
                 }
             } catch (Throwable t) {
-                logger.log(Level.SEVERE, "cleanupTransactions", t);
+                logger.log(java.lang.System.Logger.Level.ERROR, "cleanupTransactions", t);
             }
 
         }
@@ -865,7 +862,7 @@ public class AppClientContainer implements ApplicationClientContainer {
                     connectorRuntime = null;
                 }
             } catch (Throwable t) {
-                logger.log(Level.SEVERE, "cleanupConnectorRuntime", t);
+                logger.log(java.lang.System.Logger.Level.ERROR, "cleanupConnectorRuntime", t);
             }
         }
     }

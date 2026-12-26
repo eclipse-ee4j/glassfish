@@ -24,7 +24,6 @@ import com.sun.enterprise.deployment.PersistenceUnitDescriptor;
 import com.sun.enterprise.deployment.PersistenceUnitsDescriptor;
 import com.sun.enterprise.deployment.util.DOLUtils;
 import com.sun.enterprise.module.bootstrap.StartupContext;
-import com.sun.logging.LogDomains;
 
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -32,12 +31,13 @@ import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.PersistenceException;
 
 import java.io.IOException;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.logging.Logger;
 
 import org.glassfish.api.deployment.DeployCommandParameters;
 import org.glassfish.api.deployment.DeploymentContext;
@@ -57,8 +57,6 @@ import org.glassfish.server.ServerEnvironmentImpl;
 import org.jvnet.hk2.annotations.Service;
 
 import static java.util.Collections.emptyList;
-import static java.util.logging.Level.FINE;
-import static java.util.logging.Level.FINER;
 import static org.glassfish.internal.deployment.Deployment.APPLICATION_DISABLED;
 import static org.glassfish.internal.deployment.Deployment.APPLICATION_PREPARED;
 
@@ -70,7 +68,7 @@ import static org.glassfish.internal.deployment.Deployment.APPLICATION_PREPARED;
 @Service
 public class JPADeployer extends SimpleDeployer<JPAContainer, JPApplicationContainer> implements PostConstruct, EventListener {
 
-    private static Logger logger = LogDomains.getLogger(PersistenceUnitLoader.class, LogDomains.PERSISTENCE_LOGGER + ".jpadeployer");
+    private static Logger logger = System.getLogger(JPADeployer.class.getName());
 
     /** Key used to get/put emflists in transientAppMetadata */
     private static final String ENTITY_MANAGER_FACTORY_KEY = EntityManagerFactory.class.toString();
@@ -153,13 +151,13 @@ public class JPADeployer extends SimpleDeployer<JPAContainer, JPApplicationConta
 
     @Override
     public void event(Event<?> event) {
-        logger.log(FINE, () -> "JpaDeployer.event():" + event.name());
+        logger.log(Level.DEBUG, () -> "JpaDeployer.event():" + event.name());
 
         if (event.is(APPLICATION_PREPARED)) {
             ExtendedDeploymentContext context = (ExtendedDeploymentContext) event.hook();
             DeployCommandParameters deployCommandParameters = context.getCommandParameters(DeployCommandParameters.class);
 
-            logger.log(FINE, () -> "JpaDeployer.event(): Handling APPLICATION_PREPARED origin is:" + deployCommandParameters.origin);
+            logger.log(Level.DEBUG, () -> "JpaDeployer.event(): Handling APPLICATION_PREPARED origin is:" + deployCommandParameters.origin);
 
             // When create-application-ref is called for an already deployed application,
             // APPLICATION_PREPARED will be sent on DAS.
@@ -180,7 +178,7 @@ public class JPADeployer extends SimpleDeployer<JPAContainer, JPApplicationConta
                 iterateInitializedPUsAtApplicationPrepare(context);
             }
         } else if (event.is(APPLICATION_DISABLED)) {
-            logger.fine("JpaDeployer.event(): APPLICATION_DISABLED");
+            logger.log(Level.DEBUG, "JpaDeployer.event(): APPLICATION_DISABLED");
 
             // APPLICATION_DISABLED will be generated when an application is
             // disabled or undeployed, or the appserver goes down.
@@ -254,7 +252,7 @@ public class JPADeployer extends SimpleDeployer<JPAContainer, JPApplicationConta
         boolean enabled = deployCommandParameters.enabled;
         boolean isDas = isDas();
 
-        logger.log(FINER, () -> "isEMFCreationRequired(): deploy: " + deploy + " enabled: " + enabled + " isDas: " + isDas);
+        logger.log(Level.TRACE, () -> "isEMFCreationRequired(): deploy: " + deploy + " enabled: " + enabled + " isDas: " + isDas);
 
         if (isDas) {
             if (deploy) {
@@ -265,7 +263,7 @@ public class JPADeployer extends SimpleDeployer<JPAContainer, JPApplicationConta
                 // We reach here for (!deploy && das) => server restart or enabling a disabled
                 // app on DAS
                 boolean isTargetDas = isTargetDas(deployCommandParameters);
-                logger.log(FINER, () -> "isEMFCreationRequired(): isTargetDas: " + isTargetDas);
+                logger.log(Level.TRACE, () -> "isEMFCreationRequired(): isTargetDas: " + isTargetDas);
 
                 if (enabled && isTargetDas) {
                     createEntityManagerFactories = true;
@@ -277,8 +275,8 @@ public class JPADeployer extends SimpleDeployer<JPAContainer, JPApplicationConta
             }
         }
 
-        if (logger.isLoggable(FINER)) {
-            logger.finer("isEMFCreationRequired(): returning createEMFs:" + createEntityManagerFactories);
+        if (logger.isLoggable(Level.TRACE)) {
+            logger.log(Level.TRACE, "isEMFCreationRequired(): returning createEMFs:" + createEntityManagerFactories);
         }
 
         return createEntityManagerFactories;
@@ -496,7 +494,7 @@ public class JPADeployer extends SimpleDeployer<JPAContainer, JPApplicationConta
                 boolean enabled = deployCommandParameters.enabled;
                 boolean isTargetDas = isTargetDas(deployCommandParameters);
 
-                logger.log(FINER, () ->
+                logger.log(Level.TRACE, () ->
                     "iterateInitializedPUsAtApplicationPrepare(): enabled: " + enabled + " isTargetDas: " + isTargetDas);
 
                 if (!isTargetDas || !enabled) {

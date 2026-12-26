@@ -25,7 +25,6 @@ import com.sun.enterprise.config.serverbeans.Server;
 import com.sun.enterprise.config.serverbeans.Servers;
 import com.sun.enterprise.util.SystemPropertyConstants;
 import com.sun.enterprise.v3.common.PropsFileActionReporter;
-import com.sun.logging.LogDomains;
 
 import jakarta.inject.Inject;
 
@@ -75,7 +74,7 @@ public class DeleteMailResourceTest {
         parameters = new ParameterMap();
         resources = locator.<Domain>getService(Domain.class).getResources();
         context = new AdminCommandContextImpl(
-                LogDomains.getLogger(DeleteMailResourceTest.class, LogDomains.ADMIN_LOGGER),
+                Logger.getLogger(DeleteMailResourceTest.class.getName()),
                 new PropsFileActionReporter());
         adminSubject = mockGenerator.createAsadminSubject();
     }

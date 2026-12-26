@@ -84,6 +84,12 @@ public class GFLauncherLogger {
     @LogMessageInfo(message = "JVM invocation command line:\n{0}", comment = "Routine Information", cause = "NA", action = "NA", level = "INFO")
     public static final String COMMAND_LINE = "NCLS-GFLAUNCHER-00005";
 
+    @LogMessageInfo(message = "The JVM rejected the default option {0} as unrecognized. Retrying the launch without it.",
+            comment = "One of GlassFish's own default JVM options is not supported by the configured Java runtime.",
+            cause = "The configured java executable does not recognize this HotSpot-specific flag.",
+            action = "No action is required; GlassFish retries the launch without the option.", level = "WARNING")
+    public static final String UNSUPPORTED_DEFAULT_JVM_OPTION = "NCLS-GFLAUNCHER-00006";
+
     private GFLauncherLogger() {
     }
 

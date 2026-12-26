@@ -181,6 +181,10 @@ class GlassFishMainLauncher extends GFLauncher {
         return needsManualUpgrade;
     }
 
+    @Override
+    List<String> getOptionalJvmOptions() {
+        return jvmOptions.getAutoAddedOptions();
+    }
 
     @Override
     public void setup() throws GFLauncherException, MiniXmlParserException {

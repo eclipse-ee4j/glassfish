@@ -1,4 +1,5 @@
 /*
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation.
  * Copyright (c) 1997, 2018 Oracle and/or its affiliates. All rights reserved.
  *
  * This program and the accompanying materials are made available under the
@@ -32,6 +33,7 @@ import org.w3c.dom.Node;
  */
 public class CookieConfigNode extends DeploymentDescriptorNode<CookieConfigDescriptor> {
     private CookieConfigDescriptor descriptor;
+    private String attributeName;
 
     public CookieConfigNode() {
         super();
@@ -77,6 +79,10 @@ public class CookieConfigNode extends DeploymentDescriptorNode<CookieConfigDescr
             descriptor.setSecure(Boolean.parseBoolean(value));
         } else if (WebTagNames.MAX_AGE.equals(element.getQName())) {
             descriptor.setMaxAge(Integer.parseInt(value));
+        } else if (WebTagNames.ATTRIBUTE_NAME.equals(element.getQName())) {
+            attributeName = value;
+        } else if (WebTagNames.ATTRIBUTE_VALUE.equals(element.getQName())) {
+            descriptor.setAttribute(attributeName, value);
         } else {
             super.setElementValue(element, value);
         }
@@ -108,6 +114,11 @@ public class CookieConfigNode extends DeploymentDescriptorNode<CookieConfigDescr
         appendTextChild(myNode, WebTagNames.HTTP_ONLY, Boolean.toString(descriptor.isHttpOnly()));
         appendTextChild(myNode, WebTagNames.SECURE, Boolean.toString(descriptor.isSecure()));
         appendTextChild(myNode, WebTagNames.MAX_AGE, Integer.toString(descriptor.getMaxAge()));
+        for (Map.Entry<String, String> attribute : descriptor.getAttributes().entrySet()) {
+            Node attributeNode = appendChild(myNode, WebTagNames.ATTRIBUTE);
+            appendTextChild(attributeNode, WebTagNames.ATTRIBUTE_NAME, attribute.getKey());
+            appendTextChild(attributeNode, WebTagNames.ATTRIBUTE_VALUE, attribute.getValue());
+        }
 
         return myNode;
     }

@@ -146,9 +146,9 @@ public class HttpRedirectTest {
         try {
             Socket s = socketFactory.createSocket("localhost", 48480);
             OutputStream out = s.getOutputStream();
-            out.write(("GET " + resourceURL + " HTTP/1.1\n").getBytes(UTF_8));
-            out.write(("Host: " + host + ':' + Integer.toString(port) + '\n').getBytes(UTF_8));
-            out.write("\n".getBytes(UTF_8));
+            out.write(("GET " + resourceURL + " HTTP/1.1\r\n").getBytes(UTF_8));
+            out.write(("Host: " + host + ':' + Integer.toString(port) + "\r\n").getBytes(UTF_8));
+            out.write("\r\n".getBytes(UTF_8));
             out.flush();
             InputStream in = s.getInputStream();
             BufferedReader br = new BufferedReader(new InputStreamReader(in, UTF_8));

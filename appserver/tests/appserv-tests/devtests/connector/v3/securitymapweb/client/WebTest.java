@@ -127,14 +127,14 @@ public class WebTest {
         try {
             String userpass = encode(userName + ":" + userName);
 
-            String auth = "Authorization: Basic " + userpass + "\n";
+            String auth = "Authorization: Basic " + userpass + "\r\n";
 
             socket = new Socket(host, port);
             os = socket.getOutputStream();
 
-            os.write("GET /security-map-web/ HTTP/1.0\n".getBytes());
+            os.write("GET /security-map-web/ HTTP/1.0\r\n".getBytes());
             os.write(auth.getBytes());
-            os.write("\n".getBytes());
+            os.write("\r\n".getBytes());
 
             System.out.println("Send request");
 

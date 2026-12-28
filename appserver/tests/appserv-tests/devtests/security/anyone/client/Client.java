@@ -81,9 +81,9 @@ public class Client {
 
         OutputStream os = s.getOutputStream();
         System.out.println(("GET " + contextPath + " HTTP/1.0\n"));
-        os.write(("GET " + contextPath + " HTTP/1.0\n").getBytes());
-        os.write("Authorization: Basic amF2YWVlOmphdmFlZQ==\n".getBytes());
-        os.write("\n".getBytes());
+        os.write(("GET " + contextPath + " HTTP/1.0\r\n").getBytes());
+        os.write("Authorization: Basic amF2YWVlOmphdmFlZQ==\r\n".getBytes());
+        os.write("\r\n".getBytes());
 
         InputStream is = s.getInputStream();
         BufferedReader bis = new BufferedReader(new InputStreamReader(is));

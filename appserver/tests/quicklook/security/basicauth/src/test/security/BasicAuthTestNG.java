@@ -62,7 +62,7 @@ public class BasicAuthTestNG {
 
             String result="RESULT: principal: testuser3";
             goGet(host, port, result,
-                  "Authorization: Basic dGVzdHVzZXIzOnNlY3JldA==\n");
+                  "Authorization: Basic dGVzdHVzZXIzOnNlY3JldA==\r\n");
             Assert.assertTrue(true, testName);
         } catch (Throwable t) {
             System.out.println(t.getMessage());
@@ -80,7 +80,7 @@ public class BasicAuthTestNG {
 
             String result="RESULT: principal: testuser42";
             goGet(host, port, result,
-                  "Authorization: Basic dGVzdHVzZXI0MjpzZWNyZXQ=\n");
+                  "Authorization: Basic dGVzdHVzZXI0MjpzZWNyZXQ=\r\n");
             Assert.assertTrue(true, testName);
         } catch (Throwable t) {
             System.out.println(t.getMessage());
@@ -98,7 +98,7 @@ public class BasicAuthTestNG {
 
             String result="HTTP/1.1 403";
             goGet(host, port, result,
-                  "Authorization: Basic ajJlZTpqMmVl\n");
+                  "Authorization: Basic ajJlZTpqMmVl\r\n");
             Assert.assertTrue(true, testName);
         } catch (Throwable t) {
             System.out.println(t.getMessage());
@@ -116,7 +116,7 @@ public class BasicAuthTestNG {
 
             String result="HTTP/1.1 401";
             goGet(host, port, result,
-                  "Authorization: Basic ajJlZTo=\n");
+                  "Authorization: Basic ajJlZTo=\r\n");
             Assert.assertTrue(true, testName);
         } catch (Throwable t) {
             System.out.println(t.getMessage());
@@ -138,9 +138,9 @@ public class BasicAuthTestNG {
         Socket s = new Socket(host, port);
         OutputStream os = s.getOutputStream();
 
-        os.write("GET /basicauth/Test.jsp HTTP/1.0\n".getBytes());
+        os.write("GET /basicauth/Test.jsp HTTP/1.0\r\n".getBytes());
         os.write(auth.getBytes());
-        os.write("\n".getBytes());
+        os.write("\r\n".getBytes());
 
         InputStream is = s.getInputStream();
         BufferedReader bis = new BufferedReader(new InputStreamReader(is));

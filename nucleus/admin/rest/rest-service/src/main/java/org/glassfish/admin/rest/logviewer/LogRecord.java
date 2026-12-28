@@ -28,8 +28,7 @@ import org.codehaus.jettison.json.JSONException;
 import org.codehaus.jettison.json.JSONObject;
 
 /**
- * Internal REST wrapper for a log record will be used to emit JSON easily
- * with Jackson framework.
+ * Internal REST wrapper for JSON serialization of a log record.
  *
  * @author ludo
  */

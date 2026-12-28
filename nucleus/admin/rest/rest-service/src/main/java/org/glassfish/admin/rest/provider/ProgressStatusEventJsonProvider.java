@@ -17,11 +17,10 @@
 
 package org.glassfish.admin.rest.provider;
 
-import com.fasterxml.jackson.core.JsonEncoding;
-import com.fasterxml.jackson.core.JsonFactory;
-import com.fasterxml.jackson.core.JsonGenerator;
 import com.sun.enterprise.util.StringUtils;
 
+import jakarta.json.Json;
+import jakarta.json.stream.JsonGenerator;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
@@ -47,8 +46,6 @@ import org.glassfish.api.admin.progress.ProgressStatusEventSet;
 @Produces({ MediaType.APPLICATION_JSON, "application/x-javascript" })
 public class ProgressStatusEventJsonProvider extends BaseProvider<ProgressStatusEvent> {
 
-    private static final JsonFactory factory = new JsonFactory();
-
     public ProgressStatusEventJsonProvider() {
         super(ProgressStatusEvent.class, MediaType.APPLICATION_JSON_TYPE, new MediaType("application", "x-javascript"));
     }
@@ -61,10 +58,10 @@ public class ProgressStatusEventJsonProvider extends BaseProvider<ProgressStatus
     @Override
     public void writeTo(ProgressStatusEvent proxy, Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType,
             MultivaluedMap<String, Object> httpHeaders, OutputStream entityStream) throws IOException, WebApplicationException {
-        JsonGenerator out = factory.createGenerator(entityStream, JsonEncoding.UTF8);
+        JsonGenerator out = Json.createGenerator(entityStream);
         out.writeStartObject();
         writePSEvent(proxy, out);
-        out.writeEndObject();
+        out.writeEnd();
         out.flush();
     }
 
@@ -72,8 +69,12 @@ public class ProgressStatusEventJsonProvider extends BaseProvider<ProgressStatus
         if (event == null) {
             return;
         }
-        out.writeObjectFieldStart("progress-status-event");
-        out.writeStringField("id", event.getSourceId());
+        out.writeStartObject("progress-status-event");
+        if (event.getSourceId() == null) {
+            out.writeNull("id");
+        } else {
+            out.write("id", event.getSourceId());
+        }
         if (event instanceof ProgressStatusEventProgress) {
             writePSEventProgress((ProgressStatusEventProgress) event, out);
         } else if (event instanceof ProgressStatusEventSet) {
@@ -82,51 +83,54 @@ public class ProgressStatusEventJsonProvider extends BaseProvider<ProgressStatus
             writePSEventComplete((ProgressStatusEventComplete) event, out);
         } else if (event instanceof ProgressStatusEventCreateChild) {
             writePSEventCreateChild((ProgressStatusEventCreateChild) event, out);
-        } else {
-            out.writeEndObject();
         }
+        out.writeEnd();
     }
 
     private void writePSEventSet(ProgressStatusEventSet event, JsonGenerator out) throws IOException {
-        out.writeObjectFieldStart("set");
+        out.writeStartObject("set");
         if (event.getTotalStepCount() != null) {
-            out.writeNumberField("total-step-count", event.getTotalStepCount());
+            out.write("total-step-count", event.getTotalStepCount());
         }
         if (event.getCurrentStepCount() != null) {
-            out.writeNumberField("current-step-count", event.getCurrentStepCount());
+            out.write("current-step-count", event.getCurrentStepCount());
         }
-        out.writeEndObject();
+        out.writeEnd();
     }
 
     private void writePSEventProgress(ProgressStatusEventProgress event, JsonGenerator out) throws IOException {
-        out.writeObjectFieldStart("progres");
-        out.writeNumberField("steps", event.getSteps());
+        out.writeStartObject("progres");
+        out.write("steps", event.getSteps());
         if (StringUtils.ok(event.getMessage())) {
-            out.writeStringField("message", event.getMessage());
+            out.write("message", event.getMessage());
         }
         if (event.isSpinner()) {
-            out.writeBooleanField("spinner", event.isSpinner());
+            out.write("spinner", event.isSpinner());
         }
-        out.writeEndObject();
+        out.writeEnd();
     }
 
     private void writePSEventComplete(ProgressStatusEventComplete event, JsonGenerator out) throws IOException {
-        out.writeObjectFieldStart("complete");
+        out.writeStartObject("complete");
         if (StringUtils.ok(event.getMessage())) {
-            out.writeStringField("message", event.getMessage());
+            out.write("message", event.getMessage());
         }
-        out.writeEndObject();
+        out.writeEnd();
     }
 
     private void writePSEventCreateChild(ProgressStatusEventCreateChild event, JsonGenerator out) throws IOException {
-        out.writeObjectFieldStart("create-child");
-        out.writeStringField("id", event.getChildId());
-        out.writeNumberField("allocated-steps", event.getAllocatedSteps());
-        out.writeNumberField("total-step-count", event.getTotalSteps());
-        if (StringUtils.ok(event.getName())) {
-            out.writeStringField("name", event.getName());
+        out.writeStartObject("create-child");
+        if (event.getChildId() == null) {
+            out.writeNull("id");
+        } else {
+            out.write("id", event.getChildId());
         }
-        out.writeEndObject();
+        out.write("allocated-steps", event.getAllocatedSteps());
+        out.write("total-step-count", event.getTotalSteps());
+        if (StringUtils.ok(event.getName())) {
+            out.write("name", event.getName());
+        }
+        out.writeEnd();
     }
 
     @Override

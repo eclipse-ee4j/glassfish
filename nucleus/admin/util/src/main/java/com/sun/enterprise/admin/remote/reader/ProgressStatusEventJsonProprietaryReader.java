@@ -17,9 +17,11 @@
 
 package com.sun.enterprise.admin.remote.reader;
 
-import com.fasterxml.jackson.core.JsonFactory;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonToken;
+import jakarta.json.Json;
+import jakarta.json.JsonException;
+import jakarta.json.JsonObject;
+import jakarta.json.stream.JsonParser;
+import jakarta.json.stream.JsonParser.Event;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -36,8 +38,6 @@ import org.glassfish.api.admin.progress.ProgressStatusEventSet;
  */
 public final class ProgressStatusEventJsonProprietaryReader implements ProprietaryReader<ProgressStatusEvent> {
 
-    private static final JsonFactory factory = new JsonFactory();
-
     @Override
     public boolean isReadable(Class<?> type, String mimetype) {
         return type.isAssignableFrom(ProgressStatusEvent.class);
@@ -49,102 +49,57 @@ public final class ProgressStatusEventJsonProprietaryReader implements Proprieta
 
     @Override
     public ProgressStatusEvent readFrom(final InputStream is, final String contentType) throws IOException {
-        JsonParser jp = factory.createParser(is);
-        try {
-            JsonToken token = jp.nextToken(); //sorounding object
-            jp.nextToken(); //Name progress-status-event
-            JsonToken token2 = jp.nextToken();
-            if (token != JsonToken.START_OBJECT || token2 != JsonToken.START_OBJECT
-                    || !"progress-status-event".equals(jp.getCurrentName())) {
-                throw new IOException("Not expected type (progress-status-event) but (" + jp.getCurrentName() + ")");
+        try (JsonParser parser = Json.createParser(is)) {
+            if (!parser.hasNext() || parser.next() != Event.START_OBJECT || parser.next() != Event.KEY_NAME
+                    || !"progress-status-event".equals(parser.getString()) || parser.next() != Event.START_OBJECT) {
+                throw new IOException("Expected progress-status-event object");
             }
-            return readProgressStatusEvent(jp);
-        } finally {
-            jp.close();
-            is.close();
+            return readProgressStatusEvent(parser);
+        } catch (JsonException | IllegalStateException | ClassCastException ex) {
+            throw new IOException("Invalid progress-status-event", ex);
         }
     }
 
-    public static ProgressStatusEvent readProgressStatusEvent(JsonParser jp) throws IOException {
-        String id = null;
-        JsonToken token = null;
-        ProgressStatusEvent result = null;
-        while ((token = jp.nextToken()) != JsonToken.END_OBJECT) {
-            if (token == JsonToken.START_OBJECT) {
-                String nm = jp.getCurrentName();
-                if ("set".equals(nm)) {
-                    result = new ProgressStatusEventSet(id);
-                    readToPSEventSet((ProgressStatusEventSet) result, jp);
-                } else if ("progres".equals(nm)) {
-                    result = new ProgressStatusEventProgress(id);
-                    readToPSEventProgress((ProgressStatusEventProgress) result, jp);
-                } else if ("complete".equals(nm)) {
-                    result = new ProgressStatusEventComplete(id);
-                    readToPSEventComplete((ProgressStatusEventComplete) result, jp);
-                } else if ("create-child".equals(nm)) {
-                    result = new ProgressStatusEventCreateChild(id);
-                    readToPSEventCreateChild((ProgressStatusEventCreateChild) result, jp);
+    private static ProgressStatusEvent readProgressStatusEvent(JsonParser parser) {
+        JsonObject event = parser.getObject();
+        String id = event.getString("id", null);
+        for (String key : event.keySet()) {
+            switch (key) {
+                case "set" -> {
+                    JsonObject data = event.getJsonObject(key);
+                    ProgressStatusEventSet result = new ProgressStatusEventSet(id);
+                    if (data.containsKey("total-step-count")) {
+                        result.setTotalStepCount(data.getInt("total-step-count"));
+                    }
+                    if (data.containsKey("current-step-count")) {
+                        result.setCurrentStepCount(data.getInt("current-step-count"));
+                    }
+                    return result;
                 }
-            } else {
-                String fieldname = jp.getCurrentName();
-                if ("id".equals(fieldname)) {
-                    jp.nextToken(); // move to value
-                    id = jp.getText();
+                case "progres" -> {
+                    JsonObject data = event.getJsonObject(key);
+                    ProgressStatusEventProgress result = new ProgressStatusEventProgress(id);
+                    result.setSteps(data.getInt("steps", 0));
+                    result.setMessage(data.getString("message", null));
+                    result.setSpinner(data.getBoolean("spinner", false));
+                    return result;
+                }
+                case "complete" -> {
+                    ProgressStatusEventComplete result = new ProgressStatusEventComplete(id);
+                    result.setMessage(event.getJsonObject(key).getString("message", null));
+                    return result;
+                }
+                case "create-child" -> {
+                    JsonObject data = event.getJsonObject(key);
+                    ProgressStatusEventCreateChild result = new ProgressStatusEventCreateChild(id);
+                    result.setChildId(data.getString("id", null));
+                    result.setAllocatedSteps(data.getInt("allocated-steps", 0));
+                    result.setTotalSteps(data.getInt("total-step-count", 0));
+                    result.setName(data.getString("name", null));
+                    return result;
                 }
             }
         }
-        return result;
-    }
-
-    public static void readToPSEventSet(ProgressStatusEventSet event, JsonParser jp) throws IOException {
-        while (jp.nextToken() != JsonToken.END_OBJECT) {
-            String fieldname = jp.getCurrentName();
-            jp.nextToken(); // move to value
-            if ("total-step-count".equals(fieldname)) {
-                event.setTotalStepCount(jp.getIntValue());
-            } else if ("current-step-count".equals(fieldname)) {
-                event.setCurrentStepCount(jp.getIntValue());
-            }
-        }
-    }
-
-    public static void readToPSEventProgress(ProgressStatusEventProgress event, JsonParser jp) throws IOException {
-        while (jp.nextToken() != JsonToken.END_OBJECT) {
-            String fieldname = jp.getCurrentName();
-            jp.nextToken(); // move to value
-            if ("steps".equals(fieldname)) {
-                event.setSteps(jp.getIntValue());
-            } else if ("message".equals(fieldname)) {
-                event.setMessage(jp.getText());
-            } else if ("spinner".equals(fieldname)) {
-                event.setSpinner(jp.getBooleanValue());
-            }
-        }
-    }
-
-    public static void readToPSEventComplete(ProgressStatusEventComplete event, JsonParser jp) throws IOException {
-        while (jp.nextToken() != JsonToken.END_OBJECT) {
-            String fieldname = jp.getCurrentName();
-            jp.nextToken(); // move to value
-            if ("message".equals(fieldname)) {
-                event.setMessage(jp.getText());
-            }
-        }
-    }
-
-    public static void readToPSEventCreateChild(ProgressStatusEventCreateChild event, JsonParser jp) throws IOException {
-        while (jp.nextToken() != JsonToken.END_OBJECT) {
-            String fieldname = jp.getCurrentName();
-            jp.nextToken(); // move to value
-            if ("id".equals(fieldname)) {
-                event.setChildId(jp.getText());
-            } else if ("allocated-steps".equals(fieldname)) {
-                event.setAllocatedSteps(jp.getIntValue());
-            } else if ("total-step-count".equals(fieldname)) {
-                event.setTotalSteps(jp.getIntValue());
-            } else if ("name".equals(fieldname)) {
-                event.setName(jp.getText());
-            }
-        }
+        return null;
     }
 }

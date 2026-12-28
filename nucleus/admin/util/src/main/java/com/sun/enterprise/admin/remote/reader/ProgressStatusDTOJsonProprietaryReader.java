@@ -17,9 +17,10 @@
 
 package com.sun.enterprise.admin.remote.reader;
 
-import com.fasterxml.jackson.core.JsonFactory;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonToken;
+import jakarta.json.Json;
+import jakarta.json.JsonException;
+import jakarta.json.stream.JsonParser;
+import jakarta.json.stream.JsonParser.Event;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -34,8 +35,6 @@ import org.glassfish.api.admin.progress.ProgressStatusDTO.ChildProgressStatusDTO
  */
 public final class ProgressStatusDTOJsonProprietaryReader implements ProprietaryReader<ProgressStatusDTO> {
 
-    private static final JsonFactory factory = new JsonFactory();
-
     @Override
     public boolean isReadable(Class<?> type, String mimetype) {
         return type.isAssignableFrom(ProgressStatusDTO.class);
@@ -47,54 +46,57 @@ public final class ProgressStatusDTOJsonProprietaryReader implements Proprietary
 
     @Override
     public ProgressStatusDTO readFrom(final InputStream is, final String contentType) throws IOException {
-        JsonParser jp = factory.createParser(is);
-        try {
-            JsonToken token = jp.nextToken(); //sorounding object
-            jp.nextToken(); //Name progress-status
-            JsonToken token2 = jp.nextToken();
-            if (token != JsonToken.START_OBJECT || token2 != JsonToken.START_OBJECT || !"progress-status".equals(jp.getCurrentName())) {
-                throw new IOException("Not expected type (progress-status) but (" + jp.getCurrentName() + ")");
+        try (JsonParser parser = Json.createParser(is)) {
+            if (!parser.hasNext() || parser.next() != Event.START_OBJECT || parser.next() != Event.KEY_NAME
+                    || !"progress-status".equals(parser.getString()) || parser.next() != Event.START_OBJECT) {
+                throw new IOException("Expected progress-status object");
             }
-            return readProgressStatus(jp);
-        } finally {
-            jp.close();
-            is.close();
+            return readChildProgressStatus(parser).getProgressStatus();
+        } catch (JsonException | IllegalStateException | ArithmeticException ex) {
+            throw new IOException("Invalid progress-status", ex);
         }
     }
 
-    public static ProgressStatusDTO readProgressStatus(JsonParser jp) throws IOException {
-        ChildProgressStatusDTO child = readChildProgressStatus(jp);
-        return child.getProgressStatus();
-    }
-
-    public static ChildProgressStatusDTO readChildProgressStatus(JsonParser jp) throws IOException {
-        ProgressStatusDTO psd = new ProgressStatusDTO();
+    private static ChildProgressStatusDTO readChildProgressStatus(JsonParser parser) throws IOException {
+        ProgressStatusDTO status = new ProgressStatusDTO();
         int allocatedSteps = 0;
-        while (jp.nextToken() != JsonToken.END_OBJECT) {
-            String fieldname = jp.getCurrentName();
-            jp.nextToken(); // move to value
-            if ("name".equals(fieldname)) {
-                psd.setName(jp.getText());
-            } else if ("id".equals(fieldname)) {
-                psd.setId(jp.getText());
-            } else if ("total-step-count".equals(fieldname)) {
-                psd.setTotalStepCount(jp.getIntValue());
-            } else if ("current-step-count".equals(fieldname)) {
-                psd.setCurrentStepCount(jp.getIntValue());
-            } else if ("complete".equals(fieldname)) {
-                psd.setCompleted(jp.getBooleanValue());
-            } else if ("allocated-steps".equals(fieldname)) {
-                allocatedSteps = jp.getIntValue();
-            } else if ("children".equals(fieldname)) {
-                while (jp.nextToken() != JsonToken.END_ARRAY) {
-                    if (jp.getCurrentToken() == JsonToken.START_OBJECT) {
-                        ProgressStatusDTO.ChildProgressStatusDTO child = readChildProgressStatus(jp);
-                        psd.getChildren().add(child);
+        while (parser.next() != Event.END_OBJECT) {
+            String key = parser.getString();
+            Event value = parser.next();
+            switch (key) {
+                case "name" -> status.setName(value == Event.VALUE_NULL ? null : parser.getString());
+                case "id" -> status.setId(value == Event.VALUE_NULL ? null : parser.getString());
+                case "total-step-count" -> status.setTotalStepCount(parser.getInt());
+                case "current-step-count" -> status.setCurrentStepCount(parser.getInt());
+                case "complete" -> {
+                    if (value != Event.VALUE_TRUE && value != Event.VALUE_FALSE) {
+                        throw new IOException("Expected boolean completion flag");
+                    }
+                    status.setCompleted(value == Event.VALUE_TRUE);
+                }
+                case "allocated-steps" -> allocatedSteps = parser.getInt();
+                case "children" -> {
+                    if (value != Event.START_ARRAY) {
+                        throw new IOException("Expected children array");
+                    }
+                    Event child;
+                    while ((child = parser.next()) != Event.END_ARRAY) {
+                        if (child == Event.START_OBJECT) {
+                            status.getChildren().add(readChildProgressStatus(parser));
+                        } else if (child == Event.START_ARRAY) {
+                            parser.skipArray();
+                        }
+                    }
+                }
+                default -> {
+                    if (value == Event.START_OBJECT) {
+                        parser.skipObject();
+                    } else if (value == Event.START_ARRAY) {
+                        parser.skipArray();
                     }
                 }
             }
         }
-        return new ChildProgressStatusDTO(allocatedSteps, psd);
+        return new ChildProgressStatusDTO(allocatedSteps, status);
     }
-
 }

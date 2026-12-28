@@ -62,7 +62,7 @@ import org.glassfish.admingui.common.security.AdminConsoleAuthModule;
 import org.glassfish.api.ActionReport.ExitCode;
 import org.glassfish.hk2.api.ServiceLocator;
 import org.glassfish.jersey.client.filter.CsrfProtectionFilter;
-import org.glassfish.jersey.jackson.JacksonFeature;
+import org.glassfish.jersey.jsonb.JsonBindingFeature;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -87,12 +87,14 @@ public class RestUtil {
 
     public static synchronized Client getJerseyClient() {
         if (JERSEY_CLIENT == null) {
-            JERSEY_CLIENT = initialize(ClientBuilder.newBuilder()).build();
-            JERSEY_CLIENT.register(new RequiredHeadersFilter())
-                    .register(new JacksonFeature());
+            JERSEY_CLIENT = createClient(initialize(ClientBuilder.newBuilder()));
         }
 
         return JERSEY_CLIENT;
+    }
+
+    static Client createClient(ClientBuilder builder) {
+        return builder.register(new RequiredHeadersFilter()).register(JsonBindingFeature.class).build();
     }
 
     public static String getPropValue(String endpoint, String propName, HandlerContext handlerCtx) {

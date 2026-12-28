@@ -163,7 +163,8 @@ public class asadmin {
             cp.append(File.pathSeparatorChar).append(asModules.resolve("hk2.jar"));
             cp.append(File.pathSeparatorChar).append(asModules.resolve("hk2-config-generator.jar"));
             cp.append(File.pathSeparatorChar).append(asModules.resolve("internal-api.jar"));
-            cp.append(File.pathSeparatorChar).append(asModules.resolve("jackson-core.jar"));
+            cp.append(File.pathSeparatorChar).append(asModules.resolve("jakarta.json-api.jar"));
+            cp.append(File.pathSeparatorChar).append(asModules.resolve("parsson.jar"));
             cp.append(File.pathSeparatorChar).append(asModules.resolve("jakarta.activation-api.jar"));
             cp.append(File.pathSeparatorChar).append(asModules.resolve("jakarta.validation-api.jar"));
             cp.append(File.pathSeparatorChar).append(asModules.resolve("jakarta.xml.bind-api.jar"));

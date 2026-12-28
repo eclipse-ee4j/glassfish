@@ -737,6 +737,17 @@
                 <version>${jettison.version}</version>
             </dependency>
 
+            <dependency>
+                <groupId>jakarta.json</groupId>
+                <artifactId>jakarta.json-api</artifactId>
+                <version>${jakarta.jsonp-api.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.eclipse.parsson</groupId>
+                <artifactId>parsson</artifactId>
+                <version>${parsson.version}</version>
+            </dependency>
+
             <!-- Jackson - "the Java JSON library" -->
             <dependency>
                 <groupId>com.fasterxml</groupId>

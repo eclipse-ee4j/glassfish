@@ -17,10 +17,9 @@
 
 package org.glassfish.admin.rest.provider;
 
-import com.fasterxml.jackson.core.JsonEncoding;
-import com.fasterxml.jackson.core.JsonFactory;
-import com.fasterxml.jackson.core.JsonGenerator;
 
+import jakarta.json.Json;
+import jakarta.json.stream.JsonGenerator;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
@@ -45,8 +44,6 @@ import org.glassfish.api.admin.progress.ProgressStatusBase.ChildProgressStatus;
 @Produces({ MediaType.APPLICATION_JSON, "application/x-javascript" })
 public class ProgressStatusJsonProvider extends BaseProvider<ProgressStatusBase> {
 
-    private static final JsonFactory factory = new JsonFactory();
-
     public ProgressStatusJsonProvider() {
         super(ProgressStatusBase.class, MediaType.APPLICATION_JSON_TYPE, new MediaType("application", "x-javascript"));
     }
@@ -59,10 +56,10 @@ public class ProgressStatusJsonProvider extends BaseProvider<ProgressStatusBase>
     @Override
     public void writeTo(ProgressStatusBase proxy, Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType,
             MultivaluedMap<String, Object> httpHeaders, OutputStream entityStream) throws IOException, WebApplicationException {
-        JsonGenerator out = factory.createGenerator(entityStream, JsonEncoding.UTF8);
+        JsonGenerator out = Json.createGenerator(entityStream);
         out.writeStartObject();
         writeJson("progress-status", proxy, -1, out);
-        out.writeEndObject();
+        out.writeEnd();
         out.flush();
     }
 
@@ -71,27 +68,35 @@ public class ProgressStatusJsonProvider extends BaseProvider<ProgressStatusBase>
             return;
         }
         if (name != null) {
-            out.writeObjectFieldStart(name);
+            out.writeStartObject(name);
         } else {
             out.writeStartObject();
         }
-        out.writeStringField("name", ps.getName());
-        out.writeStringField("id", ps.getId());
-        if (allocatedSteps >= 0) {
-            out.writeNumberField("allocated-steps", allocatedSteps);
+        if (ps.getName() == null) {
+            out.writeNull("name");
+        } else {
+            out.write("name", ps.getName());
         }
-        out.writeNumberField("total-step-count", ps.getTotalStepCount());
-        out.writeNumberField("current-step-count", ps.getCurrentStepCount());
-        out.writeBooleanField("complete", ps.isComplete());
+        if (ps.getId() == null) {
+            out.writeNull("id");
+        } else {
+            out.write("id", ps.getId());
+        }
+        if (allocatedSteps >= 0) {
+            out.write("allocated-steps", allocatedSteps);
+        }
+        out.write("total-step-count", ps.getTotalStepCount());
+        out.write("current-step-count", ps.getCurrentStepCount());
+        out.write("complete", ps.isComplete());
         Set<ChildProgressStatus> children = ps.getChildProgressStatuses();
         if (children != null && !children.isEmpty()) {
-            out.writeArrayFieldStart("children");
+            out.writeStartArray("children");
             for (ChildProgressStatus child : children) {
                 writeJson(null, child.getProgressStatus(), child.getAllocatedSteps(), out);
             }
-            out.writeEndArray();
+            out.writeEnd();
         }
-        out.writeEndObject();
+        out.writeEnd();
     }
 
     @Override

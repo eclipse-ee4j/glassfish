@@ -82,9 +82,8 @@ public class ProgressStatusEventJsonProvider extends BaseProvider<ProgressStatus
             writePSEventComplete((ProgressStatusEventComplete) event, out);
         } else if (event instanceof ProgressStatusEventCreateChild) {
             writePSEventCreateChild((ProgressStatusEventCreateChild) event, out);
-        } else {
-            out.writeEndObject();
         }
+        out.writeEndObject();
     }
 
     private void writePSEventSet(ProgressStatusEventSet event, JsonGenerator out) throws IOException {

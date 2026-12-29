@@ -180,7 +180,6 @@
             <fileMode>640</fileMode>
             <includes>
                 <include>glassfish-embedded-shell.jar</include>
-                <include>glassfish-embedded-static-shell.jar</include>
             </includes>
             <outputDirectory>${install.dir.name}/glassfish/lib/embedded</outputDirectory>
         </fileSet>
@@ -264,7 +263,6 @@
                 <exclude>glassfish-jul-extension.jar</exclude>
                 <exclude>simple-glassfish-api.jar</exclude>
                 <exclude>glassfish-embedded-shell.jar</exclude>
-                <exclude>glassfish-embedded-static-shell.jar</exclude>
                 <exclude>jakartaee.jar</exclude>
                 <exclude>appserv-rt.jar</exclude>
                 <exclude>descriptors.jar</exclude>

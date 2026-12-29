@@ -22,6 +22,7 @@
     <property environment="env" />
 
     <property file="build.properties" />
+    <property name="glassfish.embedded.jar" location="${basedir}/../../extras/embedded/all/target/glassfish-embedded-all.jar" />
     <property file="${basedir}/gfproject/derby.properties" />
     <import file="${basedir}/gfproject/db-targets.xml" />
     <import file="${basedir}/gfproject/utils.xml" />
@@ -61,9 +62,7 @@
         </path>
 
         <path id="embedded.testng.classpath">
-            <fileset dir="${glassfish.home}/lib/embedded">
-                <include name="**/glassfish-embedded-static-shell.jar" />
-            </fileset>
+            <pathelement location="${glassfish.embedded.jar}" />
             <pathelement location="${build.class.dir}" />
             <pathelement location="${build.class.dir}/../EJB_Embedded/app" />
         </path>

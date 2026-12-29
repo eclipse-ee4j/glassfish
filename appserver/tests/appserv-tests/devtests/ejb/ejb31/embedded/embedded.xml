@@ -34,9 +34,7 @@
     </and>
 </condition>
 
-<condition property="embedded.classpath" value="${uber.jar}" else="${env.S1AS_HOME}/lib/embedded/glassfish-embedded-static-shell.jar">
-  <isset property="uber.mode"/>
-</condition>
+<property name="embedded.classpath" value="${uber.jar}"/>
 
 
 <target name="start-database" unless="skip.start.database">

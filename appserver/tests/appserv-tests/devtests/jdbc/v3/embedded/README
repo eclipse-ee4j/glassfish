@@ -11,7 +11,8 @@ cp $APS_HOME/devtests/embedded/config/run.xml $APS_HOME/config
 
 4. Set CLASSPATH environment variable:
 
-export CLASSPATH=$S1AS_HOME/lib/embedded/glassfish-embedded-static-shell.jar:/tmp/ant-tasks-3.1.jar:$CLASSPATH
+# Set EMBEDDED_GLASSFISH_JAR to the path of glassfish-embedded-all.jar.
+export CLASSPATH=$EMBEDDED_GLASSFISH_JAR:/tmp/ant-tasks-3.1.jar:$CLASSPATH
 
 5. Run the tests:
 

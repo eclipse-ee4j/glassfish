@@ -1236,7 +1236,7 @@ command.testExecuteEjbEmbed=com.sun.ts.lib.harness.ExecTSTestCmd \
     ${ts.home}/lib/glassfishporting.jar${pathsep}\
         ${ts.home}/lib/commons-lang3-3.3.2.jar${pathsep}\
         ${jdbc.db.classes}${pathsep}\
-        ${javaee.home}/lib/embedded/glassfish-embedded-static-shell.jar \
+        ${tck.embedded.jar} \
         DISPLAY=${ts.display} \
         HOME="${user.home}" \
         TMP=${TMP} \

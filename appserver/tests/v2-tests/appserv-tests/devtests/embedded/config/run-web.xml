@@ -53,7 +53,7 @@
 <target name="startDomain" depends="startDomainEmbeddedWebJar"/>
 <target name="stopDomain" depends="stopDomainEmbedded"/>
 
-<!-- CLASSPATH including embedded ant-tasks.jar and uber jar (or static-shell jar) should be set externally -->
+<!-- Set CLASSPATH to include ant-tasks.jar and the Embedded GlassFish Web JAR. -->
 <taskdef name="glassfish-embedded-start" classname="org.glassfish.ant.embedded.tasks.StartServerTask"/>
 <taskdef name="glassfish-embedded-stop" classname="org.glassfish.ant.embedded.tasks.StopServerTask"/>
 

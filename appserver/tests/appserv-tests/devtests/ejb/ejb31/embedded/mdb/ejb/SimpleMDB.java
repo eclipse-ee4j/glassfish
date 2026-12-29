@@ -30,7 +30,10 @@ import jakarta.jms.*;
  */
 
 @TransactionManagement(TransactionManagementType.BEAN)
-@MessageDriven(mappedName="jms/ejb_mdb_Queue", description="mymessagedriven bean description")
+@MessageDriven(activationConfig = {
+        @ActivationConfigProperty(propertyName = "destinationType", propertyValue = "jakarta.jms.Queue"),
+        @ActivationConfigProperty(propertyName = "destination", propertyValue = SimpleEjb.QUEUE_NAME)
+})
 public class SimpleMDB implements MessageListener {
 
     @EJB SimpleEjb ejb;

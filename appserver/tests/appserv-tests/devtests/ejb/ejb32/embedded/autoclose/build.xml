@@ -63,11 +63,12 @@
 
     <target name="run_se" depends="init-common" xmlns:if="ant:if" xmlns:unless="ant:unless">
        <echo message="Running with ${embedded.classpath} in classpath"/>
-        <antcall target="runclient-own">
-            <param name="appclient.standalone.jvmargs.ext" value="-Dxuse.hash.for.appid=true" />
-            <param name="mainClass" value="${se.client}" />
-            <param name="args" value="${jndiroot}" />
-        </antcall>
+        <embedded-java classname="${se.client}"
+                       classpath="${assemble.dir}/${appname}-ejb.jar:${embedded.classpath}:${build.classes.dir}:${mvn.lib.dir}/reporter.jar">
+            <jvmarg value="-Dxuse.hash.for.appid=true"/>
+            <jvmarg value="${appclient.standalone.debug}"/>
+            <arg line="${jndiroot}"/>
+        </embedded-java>
     </target>
 
     <target name="usage">

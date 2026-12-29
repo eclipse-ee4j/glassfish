@@ -38,6 +38,11 @@ install_bundles() {
   install_dependency "org.glassfish.main.distributions:glassfish:${GF_VERSION}:zip"
   install_dependency "org.glassfish.main.distributions:web:${GF_VERSION}:zip"
   install_dependency "org.jacoco:org.jacoco.agent:0.8.12:jar:runtime"
+  case "$1" in
+    ejb_all|ejb_group_embedded)
+      install_dependency "org.glassfish.main.extras:glassfish-embedded-all:${GF_VERSION}:jar"
+      ;;
+  esac
   ls -la "${BUNDLES_DIR}/"
 }
 
@@ -106,7 +111,7 @@ export PORT_HTTPS="${PORT_HTTPS=8181}"
 
 echo "Environment variables: "
 env | sort;
-install_bundles;
+install_bundles "$test";
 
 rm -rf "${GLASSFISH_HOME}"
 rm -f ./appserver/tests/appserv-tests/test_resultsValid.xml

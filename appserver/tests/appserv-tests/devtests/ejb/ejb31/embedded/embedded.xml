@@ -34,7 +34,18 @@
     </and>
 </condition>
 
-<property name="embedded.classpath" value="${uber.jar}"/>
+<condition property="embedded.classpath" value="${uber.jar}"
+           else="${env.BUNDLES_DIR}/glassfish-embedded-all.jar">
+  <isset property="uber.mode"/>
+</condition>
+
+<!-- The standalone JAR provides the runtime and its dependencies. -->
+<presetdef name="embedded-java">
+    <java fork="on" failonerror="true">
+        <jvmarg value="--add-opens=java.base/java.lang=ALL-UNNAMED"/>
+        <jvmarg value="--add-opens=java.naming/javax.naming.spi=ALL-UNNAMED"/>
+    </java>
+</presetdef>
 
 
 <target name="start-database" unless="skip.start.database">

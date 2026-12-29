@@ -20,7 +20,6 @@
 
 <!ENTITY commonSetup SYSTEM "../../../../../config/properties.xml">
 <!ENTITY commonBuild SYSTEM "../../../../../config/common.xml">
-<!ENTITY commonRun SYSTEM "../../../../../config/run.xml">
 <!ENTITY embeddedCommon SYSTEM "../embedded.xml">
 <!ENTITY testproperties SYSTEM "build.properties">
 ]>
@@ -30,10 +29,9 @@
     &embeddedCommon;
     &commonSetup;
     &commonBuild;
-    &commonRun;
     &testproperties;
 
-    <target name="all" depends="build,setup,run,unsetup"/>
+    <target name="all" depends="build,run"/>
 
     <target name="clean" depends="init-common">
       <antcall  target="clean-common"/>
@@ -62,92 +60,21 @@
         <delete dir="${build.classes.dir}/org"/>
     </target>
 
-    <target name="setup" depends="init-common">
-        <echo message="...Starting DAS to create JMS resources...."/>
-        <antcall target="startDomain"/>
-
-        <exec executable="${ASADMIN}" failonerror="true">
-          <arg line="--user ${admin.user} --host ${admin.host} --port ${admin.port} --echo=true --terse=true"/>
-          <arg line="create-jms-resource"/>
-          <arg line="--restype"/>
-          <arg line="jakarta.jms.QueueConnectionFactory"/>
-          <arg line="jms/ejb_mdb_QCF"/>
-        </exec>
-
-        <exec executable="${ASADMIN}" failonerror="true">
-          <arg line="--user ${admin.user} --host ${admin.host} --port ${admin.port} --echo=true --terse=true"/>
-          <arg line="create-jmsdest"/>
-          <arg line="--desttype"/>
-          <arg line="queue"/>
-          <arg line="ejb_mdb_QCF"/>
-        </exec>
-
-        <exec executable="${ASADMIN}" failonerror="true">
-          <arg line="--user ${admin.user} --host ${admin.host} --port ${admin.port} --echo=true --terse=true"/>
-          <arg line="create-jms-resource"/>
-          <arg line="--restype"/>
-          <arg line="jakarta.jms.Queue"/>
-          <arg line="--property"/>
-          <arg line="imqDestinationName=ejb_mdb_Queue"/>
-          <arg line="jms/ejb_mdb_Queue"/>
-        </exec>
-
-        <antcall target="stopDomain"/>
-        <echo message="Domain has beed STOPPED to run the test"/>
-    </target>
-
-    <target name="unsetup" depends="init-common">
-        <echo message="...Starting DAS to delete JMS resources...."/>
-        <antcall target="startDomain"/>
-
-        <exec executable="${ASADMIN}" failonerror="false">
-          <arg line="--user ${admin.user} --host ${admin.host} --port ${admin.port} --echo=true --terse=true"/>
-          <arg line="delete-jms-resource"/>
-          <arg line="jms/ejb_mdb_QCF"/>
-        </exec>
-
-        <exec executable="${ASADMIN}" failonerror="false">
-          <arg line="--user ${admin.user} --host ${admin.host} --port ${admin.port} --echo=true --terse=true"/>
-          <arg line="delete-jmsdest"/>
-          <arg line="--desttype"/>
-          <arg line="queue"/>
-          <arg line="ejb_mdb_QCF"/>
-        </exec>
-
-        <exec executable="${ASADMIN}" failonerror="false">
-          <arg line="--user ${admin.user} --host ${admin.host} --port ${admin.port} --echo=true --terse=true"/>
-          <arg line="delete-jms-resource"/>
-          <arg line="jms/ejb_mdb_Queue"/>
-        </exec>
-
-        <!-- Should domain be stopped? -->
-        <antcall target="stopDomain"/>
-        <echo message="Domain has beed STOPPED"/>
-    </target>
-
     <target name="run" depends="init-common">
         <antcall target="run_se"/>
     </target>
 
     <target name="run_se" depends="init-common" xmlns:if="ant:if" xmlns:unless="ant:unless">
        <echo message="Running with ${embedded.classpath} in classpath"/>
-       <java  fork="on"
-              failonerror="true"
-              modulepath="${env.S1AS_HOME}/lib/bootstrap"
+       <embedded-java
               classpath="${assemble.dir}/${appname}-ejb.jar:${embedded.classpath}:${build.classes.dir}:${mvn.lib.dir}/reporter.jar"
               classname="${se.client}">
-           <jvmarg value="--add-modules" />
-           <jvmarg value="ALL-MODULE-PATH" />
-           <jvmarg value="--add-opens=java.base/java.lang=ALL-UNNAMED" />
-           <jvmarg value="--add-opens=java.naming/javax.naming.spi=org.glassfish.main.jdke" />
            <jvmarg value="-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=*:9009" if:set="env.GLASSFISH_SUSPEND" />
-           <jvmarg value="-Dcom.sun.aas.imqBin=${env.S1AS_HOME}/../mq/bin" />
-           <jvmarg value="-Dcom.sun.aas.imqLib=${env.S1AS_HOME}/../mq/lib" />
            <arg line="${jndiroot}"/>
 <!--
            <jvmarg value="-Dorg.glassfish.ejb.embedded.keep-temporary-files=true"/>
 -->
-        </java>
+        </embedded-java>
     </target>
 
     <target name="usage">

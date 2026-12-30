@@ -80,15 +80,10 @@ Embedded {productName} comes with the following flavours:
   Contains classes needed for deploying Jakarta EE web applications.
   Download this file from
   `https://central.sonatype.com/artifact/org.glassfish.main.extras/glassfish-embedded-web`.
-`glassfish-embedded-static-shell.jar`::
-  Contains references to classes needed for deploying Jakarta EE
-  applications. Must be used with a non-embedded installation of
-  {productName}. It can run the same Jakarta EE applications that are supported by the non-embedded installation that contains it.
-  Reference this file from the
-  as-install``/lib/embedded`` directory of a nonembedded {productName}
-  installation. Do not move this file or it will not work. For an
-  explanation of as-install, see xref:#installation-root-directory[Installation Root
-  Directory].
+
+Starting with {productName} 9, use `glassfish-embedded-all.jar` or
+`glassfish-embedded-web.jar` in applications that previously used the
+embedded static shell.
 
 [[running-from-command-line]]
 
@@ -102,10 +97,6 @@ java -jar glassfish-embedded-all.jar
 
 ```
 java -jar glassfish-embedded-web.jar
-```
-
-```
-java -jar ${as-install}/lib/embedded/glassfish-embedded-static-shell.jar
 ```
 
 For simplicity, this guide will use `glassfish-embedded.jar` to reference any of the above JAR files.
@@ -783,16 +774,6 @@ deployment for beans that are automatically mapped by the EJB container.
 ==== `embedded-glassfish:undeploy` Goal
 
 
-[NOTE]
-====
-If you reference a nonembedded {productName} installation using the
-`glassfish-embedded-static-shell.jar` file and do not undeploy your
-applications in the same server life cycle in which you deployed them,
-expanded archives for these applications remain under the
-domain-dir``/applications`` directory.
-====
-
-
 This goal undeploys an application. You can set the parameters described
 in the following table.
 
@@ -961,9 +942,7 @@ a|[source]
 setInstallRoot(String as-install)
 ----
 
-|None. If `glassfish-embedded-static-shell.jar` is used, the
-xref:#installation-root-directory[Installation Root Directory] is automatically determined and
-need not be specified.
+|None.
 |===
 
 
@@ -1274,16 +1253,6 @@ import org.glassfish.embeddable.*;
 Undeploy an application when the application is no longer required to
 run in {productName}. For example, before stopping {productName},
 undeploy all applications that are running in {productName}.
-
-
-[NOTE]
-====
-If you reference a nonembedded {productName} installation using the
-`glassfish-embedded-static-shell.jar` file and do not undeploy your
-applications in the same server life cycle in which you deployed them,
-expanded archives for these applications remain under the
-domain-dir``/applications`` directory.
-====
 
 
 To undeploy an application, invoke the `undeploy` method of an existing
@@ -1949,9 +1918,8 @@ installation of {productName}:
 * `domains`
 * `lib`
 
-Specify the installation root directory only if you have a valid
-nonembedded {productName} installation and are using
-`glassfish-embedded-static-shell.jar`.
+Specify the installation root directory to use configuration files from
+an existing {productName} installation.
 
 [[instance-root-directory]]
 
@@ -2005,10 +1973,7 @@ an Embedded {productName}.
 == Using the EJB 3.1 Embeddable API with Embedded {productName}
 
 The EJB 3.1 Embeddable API is designed for unit testing of EJB modules.
-You must use this API with a pre-installed, nonembedded {productName}
-instance. However, you can take advantage of Embedded {productName}'s
-ease of use by referencing the nonembedded {productName} instance
-with the `glassfish-embedded-static-shell.jar` file.
+You can use this API with `glassfish-embedded-all.jar`.
 
 Embedded {productName} is not related to the EJB 3.1 Embeddable API,
 but you can use these APIs together.
@@ -2048,12 +2013,7 @@ The following topics are addressed here:
 === To Use the EJB 3.1 Embeddable API with Embedded {productName}
 
 1. To specify {productName} as the Container Provider, include
-`glassfish-embedded-static-shell.jar` or `glassfish-embedded-all.jar` in
-the class path of your embeddable EJB application.
-+
-Reference the `glassfish-embedded-static-shell.jar` file from the
-as-install``/lib/embedded`` directory of a {productName} installation.
-Do not move this file or it will not work.
+`glassfish-embedded-all.jar` in the class path of your embeddable EJB application.
 +
 See xref:#setting-the-class-path[Setting the Class Path] and Section 22.3.3 of the EJB
 3.1 Specification, Embeddable Container Bootstrapping.
@@ -2063,9 +2023,7 @@ For more information about configuring resources, see the Administration
 Console Online Help or "xref:administration-guide.adoc#part-ii[Resources and Services
 Administration]" in {productName} Administration
 Guide. The `jdbc/__default` Java DB database is preconfigured with all
-distributions of {productName}. However, if you are using
-`glassfish-embedded-static-shell.jar`, you must start the database
-manually.
+distributions of {productName}.
 +
 If your embeddable EJB application uses Java Persistence, you do not
 need to specify a JDBC resource. See xref:#default-java-persistence-data-source-for-embedded-glassfish-server[Default Java
@@ -2110,8 +2068,7 @@ Table 1-11 EJB 3.1 Embeddable API Properties
 [width="100%",cols="<30%,<39%,<31%",options="header",]
 |===
 |Property |Default |Description
-|`installation.root` |{productName} installation location from which
-`glassfish-embedded-static-shell.jar` is referenced |The
+|`installation.root` |The provider derives this location from the embedded JAR when possible. |The
 xref:#installation-root-directory[Installation Root Directory].
 
 |`instance.root` a|
@@ -2228,8 +2185,7 @@ that includes:
 * Jakarta Transaction API
 * Jakarta Transaction Service
 
-The `glassfish-embedded-all.jar` and
-`glassfish-embedded-static-shell.jar` files support all features of
+The `glassfish-embedded-all.jar` file supports all features of
 nonembedded {productName} with these exceptions that are intentionally not included to keep it lighter than {productName} Server :
 
 * Installers

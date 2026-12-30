@@ -21,6 +21,7 @@
 <project name="common-impl" default="all" basedir=".">
 
     <property file="${ws.root}/build.properties" />
+    <property name="glassfish.embedded.jar" location="${ws.root}/../../extras/embedded/all/target/glassfish-embedded-all.jar" />
     <property name="app.file.ext" value="${app.file}.${archive.type}" />
     <property name="config.dir" value="${ant.file}" />
     <property name="is.war.module" value="true" />
@@ -320,9 +321,7 @@
     </target>
 
     <path id="embedded.testng.classpath">
-        <fileset dir="${glassfish.home}/lib/embedded">
-            <include name="**/glassfish-embedded-static-shell.jar" />
-        </fileset>
+        <pathelement location="${glassfish.embedded.jar}" />
         <pathelement location="${class.output}" />
         <pathelement location="${test.class.output}" />
     </path>

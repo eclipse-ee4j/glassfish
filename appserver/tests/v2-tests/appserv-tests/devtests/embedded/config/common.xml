@@ -1090,19 +1090,14 @@ AS_ADMIN_MASTERPASSWORD=${master.password}
     <glassfish-embedded-deploy app="${assemble.dir}/${appname}-web.war" name="${appname}-web" contextroot="${contextroot}" libraries="${libraries}"/>
 </target>
 
-<!-- CLASSPATH including embedded ant-tasks.jar and uber jar (or static-shell jar) should be set externally -->
+<!-- Set CLASSPATH to include ant-tasks.jar and the Embedded GlassFish JAR. -->
 <taskdef name="glassfish-embedded-deploy" classname="org.glassfish.ant.embedded.tasks.DeployTask"/>
 <taskdef name="glassfish-embedded-undeploy" classname="org.glassfish.ant.embedded.tasks.UndeployTask"/>
 <taskdef name="glassfish-embedded-start" classname="org.glassfish.ant.embedded.tasks.StartServerTask"/>
 <taskdef name="glassfish-embedded-stop" classname="org.glassfish.ant.embedded.tasks.StopServerTask"/>
 <taskdef name="glassfish-embedded-admin" classname="org.glassfish.ant.embedded.tasks.AdminTask"/>
 
-<target name="start-server-embedded-with-static-shell" if="env.S1AS_HOME">
-    <echo> === EMBEDDED STARTING WITH GLASSFISH INSTALLATION at ${env.S1AS_HOME} === </echo>
-    <glassfish-embedded-start installRoot="${env.S1AS_HOME}" instanceRoot="${env.S1AS_HOME}/domains/domain1/" configFile="file:///${env.S1AS_HOME}/domains/domain1/config/domain.xml" configFileReadOnly="false" httpPort="-1"/>
-</target>
-
-<target name="start-server-embedded-with-uber-jar" unless="env.S1AS_HOME">
+<target name="start-server-embedded-with-uber-jar">
     <echo> === Embedded STARTING === </echo>
     <glassfish-embedded-start/>
 </target>
@@ -1597,7 +1592,6 @@ AS_ADMIN_MASTERPASSWORD=${master.password}
     </target>
 
     <target name="start-server" depends="setOSConditions">
-        <antcall target="start-server-embedded-with-static-shell"/>
         <antcall target="start-server-embedded-with-uber-jar"/>
     </target>
 

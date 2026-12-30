@@ -29,6 +29,9 @@ import java.net.*;
 import java.util.*;
 
 import com.sun.ejte.ccl.reporter.SimpleReporterAdapter;
+import org.glassfish.embeddable.GlassFish;
+import org.glassfish.embeddable.GlassFishProperties;
+import org.glassfish.embeddable.GlassFishRuntime;
 
 public class Client {
 
@@ -37,7 +40,6 @@ public class Client {
 
     private static String appName;
     private static String type = "xxx";
-    private static final String LOCALHOST = "http://localhost:8080/";
 
     public static void main(String[] s) {
         appName = s[0];
@@ -52,7 +54,6 @@ public class Client {
                 e.printStackTrace();
             }
         } else if (s[1].equals("rest")) {
-            /** This doesn't work as there is a problem to access the servlet **/
             try {
                 System.out.println("Running test via REST....");
                 t.testREST(s);
@@ -104,25 +105,29 @@ public class Client {
     private void testREST(String[] args) {
 
         boolean pass = true;
-        EJBContainer c = null;
+        GlassFish glassfish = null;
         try {
-            Map p = new HashMap();
-            p.put("org.glassfish.ejb.embedded.glassfish.web.http.port", "8080");
-            System.setProperty("org.glassfish.ejb.embedded.keep-temporary-files", "true");
-            c = EJBContainer.createEJBContainer(p);
-        // ok now let's look up the EJB...
+            int port = Integer.parseInt(args[4]);
+            GlassFishProperties properties = new GlassFishProperties();
+            properties.setPort("http-listener", port);
+            glassfish = GlassFishRuntime.bootstrap().newGlassFish(properties);
+            glassfish.start();
+            String contextRoot = appName + "-web";
+            glassfish.getDeployer().deploy(new File(args[3]), "--contextroot=" + contextRoot);
+
+            String endpoint = "http://localhost:" + port + "/" + contextRoot + "/test/";
             System.out.println("Testing EJB via REST...");
-            System.out.println("EJB said: " + testResourceAtUrl(URI.create(LOCALHOST + appName + "-web/test/simple").toURL()));
-            System.out.println("JPA call returned: " + testResourceAtUrl(URI.create(LOCALHOST + appName + "-web/test/jpa").toURL()));
+            System.out.println("EJB said: " + testResourceAtUrl(URI.create(endpoint + "simple").toURL()));
+            System.out.println("JPA call returned: " + testResourceAtUrl(URI.create(endpoint + "jpa").toURL()));
 
         } catch (Exception e) {
             pass = false;
             System.out.println("ERROR calling EJB:");
             e.printStackTrace();
         } finally {
-            if (c != null) {
+            if (glassfish != null) {
                 try {
-                    c.close();
+                    glassfish.dispose();
                 } catch (Exception e) {
                     pass = false;
                     System.out.println("ERROR Closing container:");

@@ -25,13 +25,21 @@ import jakarta.annotation.Resource;
  * @author Marina Vatkina
  */
 @Singleton
+@JMSConnectionFactoryDefinition(
+        name = "java:app/jms/ejb_mdb_QCF",
+        interfaceName = "jakarta.jms.QueueConnectionFactory")
+@JMSDestinationDefinition(
+        name = "java:app/jms/ejb_mdb_Queue",
+        interfaceName = "jakarta.jms.Queue",
+        destinationName = SimpleEjb.QUEUE_NAME)
 public class SimpleEjb {
 
+    static final String QUEUE_NAME = "ejb_mdb_Queue";
 
-    @Resource(name="jms/MyQueueConnectionFactory", mappedName="jms/ejb_mdb_QCF")
+    @Resource(lookup = "java:app/jms/ejb_mdb_QCF")
     QueueConnectionFactory fInject;
 
-    @Resource(mappedName="jms/ejb_mdb_Queue")
+    @Resource(lookup = "java:app/jms/ejb_mdb_Queue")
     Queue qInject;
 
     boolean mdbCalled = false;

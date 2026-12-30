@@ -91,6 +91,7 @@
         <tck.reportDirectory>${project.build.directory}/report</tck.reportDirectory>
         <tck.workDirectory>${project.build.directory}/work</tck.workDirectory>
         <tck.tsjte>${project.build.testOutputDirectory}/ts.jte</tck.tsjte>
+        <tck.embedded.jar>${settings.localRepository}/org/glassfish/main/extras/glassfish-embedded-all/${glassfish.version}/glassfish-embedded-all-${glassfish.version}.jar</tck.embedded.jar>
     </properties>
 
     <dependencyManagement>

@@ -35,7 +35,5 @@
     <modules>
         <module>glassfish-embedded-shell</module>
         <module>glassfish-embedded-shell-frag</module>
-        <module>glassfish-embedded-static-shell</module>
-        <module>glassfish-embedded-static-shell-frag</module>
     </modules>
 </project>

@@ -79,34 +79,22 @@
 
     <target name="run_se" depends="init-common">
        <echo message="Running with ${embedded.classpath} in classpath"/>
-       <java  fork="on"
-              failonerror="true"
-              modulepath="${env.S1AS_HOME}/lib/bootstrap"
+       <embedded-java
               classpath="${assemble.dir}/${appname}-client.jar:${assemble.dir}/${appname}-ejb.jar:${assemble.dir}/${appname}-pu.jar:${embedded.classpath}:${mvn.lib.dir}/reporter.jar"
               classname="${se.client}">
-           <jvmarg value="--add-modules" />
-           <jvmarg value="ALL-MODULE-PATH" />
-           <jvmarg value="--add-opens=java.base/java.lang=ALL-UNNAMED" />
-           <jvmarg value="--add-opens=java.naming/javax.naming.spi=org.glassfish.main.jdke" />
            <arg line="${jndiroot}"/>
-        </java>
+        </embedded-java>
     </target>
 
     <target name="run_se_unpacked" depends="init-common">
        <mkdir dir="${assemble.dir}/${appname}-clientdir"/>
         <unzip src="${assemble.dir}/${appname}-client.jar" dest="${assemble.dir}/${appname}-clientdir"/>
        <echo message="Running with ${embedded.classpath} in classpath"/>
-       <java  fork="on"
-              failonerror="true"
-              modulepath="${env.S1AS_HOME}/lib/bootstrap"
+       <embedded-java
               classpath="${assemble.dir}/${appname}-clientdir:${assemble.dir}/${appname}-ejb.jar:${assemble.dir}/${appname}-pu.jar:${embedded.classpath}:${mvn.lib.dir}/reporter.jar"
               classname="${se.client}">
-           <jvmarg value="--add-modules" />
-           <jvmarg value="ALL-MODULE-PATH" />
-           <jvmarg value="--add-opens=java.base/java.lang=ALL-UNNAMED" />
-           <jvmarg value="--add-opens=java.naming/javax.naming.spi=org.glassfish.main.jdke" />
            <arg line="${jndiroot}"/>
-        </java>
+        </embedded-java>
     </target>
 
     <target name="usage">

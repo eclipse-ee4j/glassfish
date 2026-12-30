@@ -90,12 +90,10 @@
             <version>3.0.0-RC2</version>
         </dependency>
         <dependency>
-            <groupId>org.glassfish.extras</groupId>
-            <artifactId>glassfish-embedded-static-shell</artifactId>
+            <groupId>org.glassfish.main.extras</groupId>
+            <artifactId>glassfish-embedded-all</artifactId>
             <version>${project.version}</version>
-            <scope>system</scope>
-            <systemPath>${env.S1AS_HOME}/lib/embedded/glassfish-embedded-static-shell.jar
-            </systemPath>
+            <scope>test</scope>
         </dependency>
 
     </dependencies>

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 Contributors to the Eclipse Foundation
+ * Copyright (c) 2023, 2026 Contributors to the Eclipse Foundation
  * Copyright (c) 2013-2018 Oracle and/or its affiliates. All rights reserved.
  * Copyright 2004 The Apache Software Foundation
  *
@@ -149,7 +149,7 @@ public class WebDirContext extends FileDirContext {
         } else if (file != null) {
             result = new FileResource(file);
         } else if (jfEntry != null) {
-            result = new JarResource(jfEntry.jarFile, jfEntry.jarEntry);
+            result = new JarResource(jfEntry.jarFile, jfEntry.jarEntry, jarFileResourcesProvider);
         }
 
         return result;
@@ -370,7 +370,7 @@ public class WebDirContext extends FileDirContext {
                     tempContext.setJarResourceBase(name);
                     object = tempContext;
                 } else {
-                    object = new JarResource(jarFile, je);
+                    object = new JarResource(jarFile, je, jarFileResourcesProvider);
                 }
 
                 entries.add(new NamingEntry(subName, object, NamingEntry.ENTRY));
@@ -438,9 +438,32 @@ public class WebDirContext extends FileDirContext {
         // -------------------------------------------------------- Constructor
 
 
+        /**
+         * Construct a JAR resource backed by the given {@link JarFile} and {@link JarEntry}.
+         *
+         * @param jarFile the JAR file containing the entry
+         * @param jarEntry the entry within the JAR file
+         */
         public JarResource(JarFile jarFile, JarEntry jarEntry) {
+            this(jarFile, jarEntry, null);
+        }
+
+
+        /**
+         * Construct a JAR resource backed by the given {@link JarFile} and {@link JarEntry},
+         * with an optional {@link JarFileResourcesProvider} to re-acquire an open {@link JarFile}
+         * if the captured handle is closed.
+         *
+         * @param jarFile the JAR file containing the entry
+         * @param jarEntry the entry within the JAR file
+         * @param jarFileResourcesProvider provider used to obtain open JAR files when needed
+         */
+        public JarResource(JarFile jarFile, JarEntry jarEntry,
+                JarFileResourcesProvider jarFileResourcesProvider) {
             this.jarFile = jarFile;
             this.jarEntry = jarEntry;
+            this.jarFileResourcesProvider = jarFileResourcesProvider;
+            this.handle = new JarResourceHandle(jarFile, jarEntry);
         }
 
 
@@ -449,14 +472,25 @@ public class WebDirContext extends FileDirContext {
 
         /**
          * Associated JarFile object.
+         * Retained for subclass compatibility; {@link #handle} is authoritative for streaming.
          */
         protected JarFile jarFile;
 
 
         /**
          * Associated JarEntry object.
+         * Retained for subclass compatibility; {@link #handle} is authoritative for streaming.
          */
         protected JarEntry jarEntry;
+
+
+        /**
+         * Provider used to re-acquire an open JarFile when the captured handle is closed.
+         */
+        protected final JarFileResourcesProvider jarFileResourcesProvider;
+
+
+        private volatile JarResourceHandle handle;
 
 
         // --------------------------------------------------- Resource Methods
@@ -466,16 +500,72 @@ public class WebDirContext extends FileDirContext {
          * Content accessor.
          *
          * @return InputStream
+         * @throws IOException if an input/output error occurs
          */
         @Override
         public InputStream streamContent()
             throws IOException {
             if (binaryContent == null) {
-                InputStream jin = jarFile.getInputStream(jarEntry);
+                JarResourceHandle current = this.handle;
+                InputStream jin;
+                try {
+                    jin = current.jarFile.getInputStream(current.jarEntry);
+                } catch (IllegalStateException e) {
+                    JarResourceHandle refreshed = refreshHandle(current, e);
+                    jin = refreshed.jarFile.getInputStream(refreshed.jarEntry);
+                }
                 inputStream = jin;
                 return jin;
             }
             return super.streamContent();
+        }
+
+
+        private synchronized JarResourceHandle refreshHandle(JarResourceHandle staleHandle,
+                IllegalStateException originalException) {
+            if (this.handle != staleHandle) {
+                return this.handle;
+            }
+            String jarFileName = staleHandle.jarFile.getName();
+            String entryName = staleHandle.jarEntry.getName();
+            if (jarFileResourcesProvider != null) {
+                JarFile[] jarFiles = jarFileResourcesProvider.getJarFiles();
+                if (jarFiles != null) {
+                    for (JarFile candidate : jarFiles) {
+                        if (candidate != null && jarFileName.equals(candidate.getName())) {
+                            JarEntry reopenedEntry;
+                            try {
+                                reopenedEntry = candidate.getJarEntry(entryName);
+                            } catch (IllegalStateException e) {
+                                originalException.addSuppressed(e);
+                                continue;
+                            }
+                            if (reopenedEntry != null) {
+                                JarResourceHandle replacement = new JarResourceHandle(candidate, reopenedEntry);
+                                this.jarFile = candidate;
+                                this.jarEntry = reopenedEntry;
+                                this.handle = replacement;
+                                return replacement;
+                            }
+                        }
+                    }
+                }
+            }
+            throw new IllegalStateException(
+                    "Could not reopen closed JAR resource [" + jarFileName + "!/" + entryName + "]",
+                    originalException);
+        }
+
+
+        private static final class JarResourceHandle {
+
+            private final JarFile jarFile;
+            private final JarEntry jarEntry;
+
+            private JarResourceHandle(JarFile jarFile, JarEntry jarEntry) {
+                this.jarFile = jarFile;
+                this.jarEntry = jarEntry;
+            }
         }
 
 
